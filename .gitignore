@@ -1,0 +1,15 @@
+# ROM images and saves are never committed.
+roms/
+*.sfc
+*.smc
+*.srm
+
+# Generated output: patched ROMs, decoded notes, test artefacts.
+build/
+
+# The hack author's distribution. Remove this line only for a private
+# repository, or once the author has agreed to redistribution.
+fd2fsmb patch/
+
+.DS_Store
+__pycache__/

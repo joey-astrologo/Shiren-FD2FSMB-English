@@ -1,0 +1,22 @@
+{
+  "new/answer.png": "b32956ce108f376819f54b955a7756ae827937efab78bd4bb7cebe27039a1ae7",
+  "new/diary.png": "b83c0a27c6589c61491b0553bdb9579ec254587407504d426d0143a78a80ed79",
+  "new/dungeon_menu.png": "3f2157dd7a88cba315e95ba17d7f2202c192be91fa4e71520448ff28a1d88be5",
+  "new/empty_inventory.png": "96331953703c1434e54082fc5abda497a48d29a3f949e219c00686b9fbc8228d",
+  "new/exit.png": "b86bcbd04a18d241b5c57e937ab90ac5eeff30c32c550a8336ab5657fe8f1214",
+  "new/floor.png": "d56f0efb2061419ff4a605af0be16fcb5f4c9a59b0400d8dd50d74f2f1b9a399",
+  "new/floor_title.png": "dc89506e5b462483e64498f51c3d7d70f67c535b02bd1e19b574e8c5b2bb3dce",
+  "new/name_entry.png": "657f792c6f6377a517db53b0256d407cc8ca69e84817338c72298c111d5ce023",
+  "new/new_game.png": "a30d7426c21c5f76ea763b80bd63c601460ebd9225260badacc6c7ecaaa4a624",
+  "new/other.png": "fb1f0c8e653674f28d5a556fc0ffbb1a14991758add794c61ff16c8ea7a421af",
+  "new/sign.png": "72b1e37146b2c3ef7f1c0da99b077368fabd0d4050802cb6381629013bfdcb7e",
+  "new/suspended.png": "4cd8fe83cad4f3187b5e6d2b0cd00c266b17e4e65c79c31de2bd3510e03fa536",
+  "new/village_menu.png": "41df22f3aa01d29664310c051f64490076125ca3f9e4e29fbb0588f9577a3fe1",
+  "new/village_title.png": "8e63da6ace24e4fb5548a49e3dc52ff9ba61b0d76650056e036eac3ea278649d",
+  "new/villager.png": "711bdcf3099fbadee6fee93e73d52380c8a81e3ab345bf4cc9dd39a8434ceee6",
+  "resume/continue.png": "469d1bf3099df20d770c49caa05de51047878c9f6435ec198a036148a713bc38",
+  "resume/restored.png": "d56f0efb2061419ff4a605af0be16fcb5f4c9a59b0400d8dd50d74f2f1b9a399",
+  "resume/restored_menu.png": "3f2157dd7a88cba315e95ba17d7f2202c192be91fa4e71520448ff28a1d88be5",
+  "resume/save_details.png": "a674a7fd0951cad988619926a993dc12d8d90638466daf76fa12271491505698",
+  "resume/saved_diary.png": "a32a1af98bae09565c823bccd9522eb256784bbf6e9bf65d6e2031e9c075486d"
+}
