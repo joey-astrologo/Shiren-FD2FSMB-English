@@ -1,0 +1,13 @@
+{
+  "428": [["Herb", "Wep"], ["Scrl", "Shld"], ["Staff", "Brcr"], ["Pot", "Shot"], ["Food", "Misc"]],
+  "429": [["Heal", "Rev", "---", "Pois"], ["Oto", "---", "Life", "Diz"], ["Hap", "Wrg", "Full", "Nap"], ["See", "Bad", "Cut", "Wd"], ["Drg", "SBad", "Talk"], ["Inv", "Kig", "Pwr"], ["Ang", "Lost", "Cure"]],
+  "430": [["Pure", "Trap", "Big", "Erth"], ["ID", "Crisis", "MH", "Coat"], ["Lite", "Fast", "Diz", "Pull"], ["Pot+", "Bmb", "Geno", "Slip"], ["Slash", "Pwr", "Blnk", "Tme"], ["Lock", "---", "Lost"], ["---", "Blast", "Sky"]],
+  "431": [["Seal", "Bfoo"], ["Blow", "Skel"], ["Hap", "Bind"], ["Bad", "Tme"], ["Bait", "Pain"], ["Swap"]],
+  "432": [["Hold", "Back", "Mob", "Silly"], ["Hide", "Store", "Shift", "Safe"], ["Split", "Wk", "Fuse", "Vent"], ["Up", "---", "Todo"], ["ID", "Hole", "Gaib"]],
+  "433": [["Rice"], ["Big"], ["Rotten"], ["Huge"], ["Special"]],
+  "434": [["Club", "Manji", "One-Eye"], ["Nagamaki", "Exorcist", "Drain"], ["Bufoo", "Pickaxe", "Sun"], ["Katana", "Accurate", "King"], ["Dragon", "Minotaur"], ["Dotanuki", "Kamai"]],
+  "435": [["Leather", "Fuma", "Dispose"], ["Bronze", "Counter", "Mine"], ["---", "Heavy", "Todo"], ["Wd", "Echo", "Sun"], ["Iron", "Reflex"], ["Dragon", "Gilded"]],
+  "436": [["Pass", "Crit", "See"], ["Deal", "Pain", "Clm"], ["Trap", "Bless", "ID"], ["Lock", "Prc"], ["Heal", "Hap"], ["Rust", "Drop"]],
+  "437": [["Wd"], ["Iron"], ["Silv"]],
+  "438": [["Meat"], ["Goal 1"], ["Goal 2"], ["Goal 3"]]
+}

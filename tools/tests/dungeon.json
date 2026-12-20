@@ -1,0 +1,17 @@
+{
+  "fallen/dodge.png": "0ea7526cc2f4dc19e7bda5c49106dd0bbb66f0da8fc2deaece770a71685f230a",
+  "fallen/fell.png": "0822f8ae7c38f6c4da2954f10a9314193c0786d7076ded9c721d0d68d991c76d",
+  "fight/dealt.png": "a67e1e5b86406fbccfacc064dcdf6fc7e5c03a08c58864ed50cbc9814a848c68",
+  "fight/received.png": "cd0203094134e29e8a1a12160dc50504e3a4b37e6b879dc504a8d174f4621824",
+  "fight/victory.png": "ad544b6dd030b7d2cd09a8521bd14608a17e13d961cd06bb00ed8731f812c8e5",
+  "set_trap/choices.png": "fcfb76e6be4df3e6bcdfcb307f57bc8eeb18820fb0465437f9bcb2f126a8e14e",
+  "sleep/asleep.png": "0f7abc20ad6fc391b0b2b94d0cb19d31a0d289eff1632ed3e10d2fa1d3df34d9",
+  "sleep/awake.png": "8f9b9513c72ae85b020031c3979c019a707e6d0decd9f0f5e2eaaab9d48b5892",
+  "sleep/drowsy.png": "7f68eb56ac35fa19bb86f399efecd37218a891ce807d595e46c2d956dcec499b",
+  "trap/choices.png": "a4bbeefd48b6a483b87878d228f2360a5d3c0385fbfed09893d5b82457b4368e",
+  "trap/created.png": "1edd515591eb5dbd0e3293347ed56c9a4304fc672094d9ff086183de3607fd91",
+  "trap/triggered.png": "1f535b8b0217f0adc4230e184ef53ee4af35981bd0defd1edcde5077679d3e5c",
+  "wide/dealt.png": "6aa0a35e90bff14af0c96f899b9d4ea6b2522441812d09b018bc0fd866d395ff",
+  "wide/received.png": "cd0203094134e29e8a1a12160dc50504e3a4b37e6b879dc504a8d174f4621824",
+  "wide/victory.png": "a416cfc637fb65204a6e1def9047b39308f9d159957a293445f2f9faee73abbd"
+}

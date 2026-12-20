@@ -1,0 +1,18 @@
+{
+  "bad_spell/actions.png": "08101721c2963f97bc153f33a3a07336ecc62b63360e62ac3c77344baa10d280",
+  "bad_spell/bag.png": "2d52902a9e842a441f0555b7e271f214dcd03af26881eb0ed0632e4dba45aff0",
+  "bad_spell/echo.png": "1f61f6ffd91df45811ac7bc91bda71d5eea818bb1dbe4d747b2f50f9058cef5d",
+  "bad_spell/invalid.png": "fa5f7f459ba41bdb35487df4de1da936cb439d683c45257f5f3224dd0e11658c",
+  "bad_spell/typed_name.png": "b4f8b8a6a5e5075bca4bcd862206dabd4ee6b89516a372510ece8423ed175269",
+  "read_scroll/actions.png": "4baa3daed8a80933b3ccd41ff7dde5547cd3916a5b205989dab4c71e15384c00",
+  "read_scroll/bag.png": "99286bde0a72c431da0d6ddfaec24d22e227cae4cacec821e5bb912b3e033ff7",
+  "read_scroll/effect.png": "588ec07203323da578ce38ab043ab752049c77124e40191f28aad5e2f3135a69",
+  "scribe/actions.png": "08101721c2963f97bc153f33a3a07336ecc62b63360e62ac3c77344baa10d280",
+  "scribe/bag.png": "2d52902a9e842a441f0555b7e271f214dcd03af26881eb0ed0632e4dba45aff0",
+  "scribe/keyboard.png": "94b9df054a1dba522203aec6470d6bbd85b80f2cb6056fc9c610218e1e4ca7d8",
+  "scribe/typed.png": "9c50adae863f02b962fb805970f6599919a123986b6c022d52d3f90778e08123",
+  "scribe/written.png": "99286bde0a72c431da0d6ddfaec24d22e227cae4cacec821e5bb912b3e033ff7",
+  "unwritten/actions.png": "08101721c2963f97bc153f33a3a07336ecc62b63360e62ac3c77344baa10d280",
+  "unwritten/bag.png": "2d52902a9e842a441f0555b7e271f214dcd03af26881eb0ed0632e4dba45aff0",
+  "unwritten/blank.png": "e65d06cc3d0f01de65eb258b08a1183d91ea7b33feb50851d5064857a4524590"
+}

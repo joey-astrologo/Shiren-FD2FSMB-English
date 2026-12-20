@@ -1,20 +1,36 @@
 #!/usr/bin/env python3
 """Build a local English engine pilot from verified FD2FSMB and English images."""
+import argparse
 import hashlib
 import json
 from pathlib import Path
 import re
 import struct
+import subprocess
 import tempfile
 
+import area_titles
+import bestiary
+import journal
+import town
 import extract_text as tx
+import items
+import name_patch
+import opening
+import staff
+import storefronts
 import reinsert_text as rt
 
 OUTPUT = tx.ROOT / "build/fd2fsmb-v2.48-english-pilot.sfc"
+DEVELOPMENT = tx.ROOT / "build/fd2fsmb-v2.48-english-dev.sfc"
 PILOT = tx.ROOT / "text/pilot.json"
+MENUS = tx.ROOT / "text/menus.json"
+RECORDS = tx.ROOT / "text/records.json"
+DUNGEON = tx.ROOT / "text/dungeon.json"
 # ExHiROM expansion banks map directly to these file offsets.
 TABLE = 0x5B0000
-LIMIT = 0x5F0000
+TITLE_BANK = 0x5E0000
+LIMIT = TITLE_BANK
 THRESHOLDS = TABLE + 0x2000
 START = THRESHOLDS + 16
 READERS = (0x4B99F, 0x4C0ED, 0x4C15E)
@@ -66,7 +82,30 @@ def install_font(image, reference, alphabet):
     return mixed
 
 
-def label_bitmap(reference, label):
+def install_clear_badge(image):
+    """Replace the No-Pickup Cave kanji with NP inside its 15-pixel badge."""
+    # Text 3090 is an icon. Keep the original 17-pixel advance and border.
+    at = BITMAP + tx.word(image, OFFSETS + 2*0x436)
+    letters = (
+        "#...# ####.",
+        "##..# #...#",
+        "##..# #...#",
+        "#.#.# #...#",
+        "#.#.# ####.",
+        "#.#.# #....",
+        "#..## #....",
+        "#..## #....",
+        "#...# #....",
+    )
+    pixels = [0x7FFC, 0xFFFE]
+    for row in letters:
+        pixels.append(0xFFFE ^ sum(0x2000 >> x for x, c in enumerate(row) if c == "#"))
+    pixels.extend([0xFFFE, 0x7FFC])
+    patch(image, at, bytes.fromhex("fc7f1ef35ef7eec2f6f51ef7fef30ee6eed6eef6eef60ee6fc7f"),
+          struct.pack("<13H", *pixels))
+
+
+def label_bitmap(reference, label, strips=4):
     """Typeset a fixed command in 8x13 strips using the reference glyphs."""
     pixels = [0] * 13
     cursor = 0
@@ -75,57 +114,244 @@ def label_bitmap(reference, label):
         i = codes[char]
         start = BITMAP + tx.word(reference, 0x1C699A+2*i)
         width, height = reference[0x1C71B8+2*i:0x1C71BA+2*i]
-        if cursor+width > 32 or height > 13:
+        # Tighten St and omit the final blank column for the 24-pixel slot.
+        if label == "Store" and char in "Se":
+            width -= 1
+        if cursor+width > strips*8 or height > 13:
             raise ValueError(f"Command label too large: {label}")
         for y in range(height):
-            pixels[13-height+y] |= (tx.word(reference, start+2*y) << 16) >> cursor
+            ink = tx.word(reference, start+2*y)
+            if ink & ((1 << (16-width))-1):
+                raise ValueError(f"Clipped command letter: {char}")
+            pixels[13-height+y] |= (ink << 16) >> cursor
         cursor += width
-    return bytes([4] + [(row >> shift) & 255 for shift in (24, 16, 8, 0) for row in pixels])
+    return bytes([strips] + [(row >> (24-8*i)) & 255 for i in range(strips) for row in pixels])
 
 
-def install_commands(image, reference):
+def install_commands(image, reference, development=False):
     # Disable kana voicing and switching as in the English editor. Keep
     # the NP save writer and four-byte player name allocation intact.
     for at, expected in [(0x4918C, "f0"), (0x4924A, "c005"), (0x49329, "490100")]:
         before = bytes.fromhex(expected)
         patch(image, at, before, reference[at:at+len(before)])
     # Bitmap commands, each stored as a count of 8x13 strips and the strips.
-    for i in (6, 8, 11, 19, 20, 21, 22, 23, 24, 29, 36):
+    if development:
+        # Five tiles for Remove. Keep FD2FSMB's command indices and pointers.
+        patch(image, 0x49D3D, bytes.fromhex("a9048d7fac"), bytes.fromhex("a9058d7fac"))
+    for i in (range(38) if development else (6, 8, 11, 19, 20, 21, 22, 23, 24, 29, 36)):
         base = 0x3A8000
         pos = base + tx.word(image, base + i*2)
         src = base + tx.word(reference, base + i*2)
         size = 1 + 13*reference[src]
         # ID 6 was Quit in the reference. In v2.48 it opens Other.
-        graphic = label_bitmap(reference, "Other") if i == 6 else reference[src:src+size]
+        if i == 6:
+            graphic = label_bitmap(reference, "Other")
+        elif development and i == 22:
+            # Both kana-switch states are blank on the English keyboard.
+            graphic = bytes([5]) + bytes(5*13)
+        elif i == 25:
+            # The English reference retains the Japanese warehouse label.
+            graphic = label_bitmap(reference, "Store", 3)
+        elif i == 33:  # Only three strips fit. The old command read "Trigg".
+            graphic = label_bitmap(reference, "Step", 3)
+        else:
+            graphic = reference[src:src+size]
         if len(graphic) > 1 + 13*image[pos]:
             raise ValueError(f"Command graphic {i} too large")
         image[pos:pos+len(graphic)] = graphic
 
 
-def install_titles(image, reference):
-    """Convert two English 24x24 banners to the hack's Kointai tile format."""
-    cursor = 0x1C699E  # old Japanese offset table, vacated in v2.48
-    for title in (1, 2):
+def trap_labels(rows, changes, widths):
+    """Align the modification menu's event column with the Japanese rows."""
+    for offset in range(31):
+        plain, menu = 2784 + offset, 3280 + offset
+        if offset == 3:  # unused in both tables
+            continue
+        label = changes[str(plain)].removesuffix("{end}")
+        if not label.strip() or not rows[menu]["text"].endswith("{event:FAFF}{end}"):
+            raise ValueError(f"Invalid trap name or event at ID {menu}")
+        pad = journal.TRAP_NAME_WIDTH - sum(widths[c] for c in label)
+        if pad < 1 or str(menu) in changes:
+            raise ValueError(f"Oversized or duplicate trap label at ID {menu}")
+        changes[str(menu)] = label + f"{{fn:{pad:04X}}}{{event:FAFF}}{{end}}"
+
+
+def title_strips(reference, title):
+    """Read a banner as columns of three 8x8 tiles, top to bottom."""
+    start = 0x5CDCE + 10*title
+    strips = []
+    for cell in reference[start+1:start+10]:
+        if cell >= 0xF0:
+            continue
+        pos = 0x1B0000 + tx.word(reference, 0x1B6000 + 2*cell)
+        tiles = reference[pos:pos+144]
+        if any(tiles[1::2]):
+            raise ValueError("Expected single-plane area tiles")
+        plane = tiles[::2]
+        for x in range(0, 24, 8):
+            strips.append(b"".join(plane[y+x:y+x+8] for y in (0, 24, 48)))
+    return strips
+
+
+def dungeon_strips(reference, title):
+    """Compose the journal names from pixel columns of the English banners."""
+    def part(source, start, end):
+        strips = title_strips(reference, source)
+        return [bytes((row >> (7-x%8)) & 1 for row in strips[x//8])
+                for x in range(start, end)]
+
+    def gap(width):
+        return [bytes(24)] * width
+
+    if title == 25:
+        # Fei's Puzzle. Borrow the P and le from Problem, u from Mountain.
+        # The original banners lack a lowercase z.
+        z = [bytes((row >> shift) & 1 for row in
+                   bytes(8) + bytes.fromhex("7e ff c6 0c 18 30 60 c3 ff fe") + bytes(6))
+             for shift in range(7, -1, -1)]
+        columns = (gap(4) + part(25, 1, 43) + gap(10) + part(25, 55, 65) +
+                   gap(1) + part(3, 24, 33) + gap(1) + z + gap(2) + z +
+                   gap(2) + part(25, 97, 110))
+    elif title == 26:
+        columns = part(26, 56, 175)  # Final Problem
+    elif title == 27:
+        columns = gap(3) + part(27, 127, 199) + gap(10) + part(27, 2, 50)  # Food God Shrine
+    elif title == 28:
+        columns = part(28, 143, 191) + gap(9) + part(28, 2, 41)  # Scroll Cave
+    else:
+        raise ValueError(f"Unknown dungeon title {title}")
+    columns += gap(-len(columns) % 24)
+    return area_titles.pack(columns)
+
+
+def install_puzzle_number(image, patch):
+    source = Path(__file__).with_name("floors.asm").resolve()
+    with tempfile.TemporaryDirectory(dir=DEVELOPMENT.parent) as temp:
+        folder = Path(temp)
+        (folder / "link").write_text("[objects]\nfloors.o\n")
+        subprocess.run(["wla-65816", "-o", "floors.o", source], cwd=folder, check=True)
+        subprocess.run(["wlalink", "link", "floors.bin"], cwd=folder, check=True)
+        data = (folder / "floors.bin").read_bytes()
+    banner, end, hud, limit = struct.unpack_from("<4H", data)
+    # CPU banks $C5 and $80 map to file banks 05 and 00 respectively.
+    for bank, lo, hi in ((0x50000, banner, end), (0, hud, limit)):
+        if not 0x8000 <= lo < hi <= 0xFFB0:
+            raise ValueError("Invalid floor helper range")
+        patch(image, bank+lo, b"\xff"*(hi-lo), data[lo-0x8000:hi-0x8000])
+    patch(image, 0x5CCE8, bytes.fromhex("20 b0 cd"), struct.pack("<BH", 0x20, banner))
+    patch(image, 0xE9AC, bytes.fromhex("20 48 ea"), struct.pack("<BH", 0x20, hud))
+    # Numbered floors already initialize the leading column at $80:E247.
+    # Clear it on unnumbered floors too, when returning to town.
+    patch(image, 0xDFBC, bytes.fromhex("a0 06 00 c2 20 a9 a0 02 99 28 92 99 68 92"),
+          bytes.fromhex("a0 08 00 c2 20 a9 a0 02 99 26 92 99 66 92"))
+
+
+def install_titles(image, reference, development=False):
+    """Convert English 24x24 banners to the hack's Kointai tile format."""
+    cursor, limit = 0x1C699E, BITMAP
+    reusable = iter(())
+    if development:
+        install_puzzle_number(image, patch)
+        # C5:CD20 supplies one bank for all title cells. Preserve the
+        # original tile data on either side of the English graphics.
+        patch(image, 0x5CD20, bytes.fromhex("a9 dc 00"), bytes([0xA9, TITLE_BANK >> 16, 0]))
+        for lo, hi in ((0, 0x2000), (0xF790, 0x10000)):
+            patch(image, TITLE_BANK+lo, bytes(hi-lo), image[0x1C0000+lo:0x1C0000+hi])
+        for n in range(53):
+            record = 0x4D5800 + n*10
+            for cell in image[record+1:record+10]:
+                if cell < 0xF0:
+                    pos = tx.word(image, 0x4D1700 + 2*cell)
+                    if not (0 < pos < 0x1F00 or pos >= 0xF790):
+                        raise ValueError(f"Unmapped native title cell {cell}")
+        cursor, limit = TITLE_BANK+0x2000, TITLE_BANK+0xF790
+        # The renderer reads one byte per cell. F0-FF are layout codes.
+        # Keep the first 28 records in their existing slots. Reclaim the
+        # remaining Japanese slots when installing the hack-specific cards.
+        extra = {cell for n in area_titles.CARDS
+                 for cell in image[0x4D5801+10*n:0x4D580A+10*n] if cell < 0xF0}
+        reusable = iter(sorted(set(range(128)) - extra))
+    blocks = {}
+    used = set()
+
+    def store_cell(cols, slot=None, *, share=False):
+        nonlocal cursor
+        plane = b"".join(col[y:y+8] for y in (0, 8, 16) for col in cols)
+        # Three groups of four tiles. Mode 0 is literal, 1 is blank.
+        block = b"\x02\x00" + plane[:32] + b"\x00" + plane[32:64] + b"\x54" + plane[64:]
+        if share and block in blocks:
+            return blocks[block]
+        if slot is None:
+            slot = next(reusable, None)
+        if slot is None or slot >= 0xF0 or slot in used:
+            raise ValueError("Area title cell table full")
+        if cursor + len(block) > limit:
+            raise ValueError("Area title tiles would overwrite live data")
+        pointer = 0x4D1700 + 2*slot
+        if slot >= 128 and tx.word(image, pointer):
+            raise ValueError("Occupied title pointer")
+        struct.pack_into("<H", image, pointer, cursor & 65535)
+        patch(image, cursor, bytes(len(block)), block)
+        cursor += len(block)
+        blocks[block] = slot
+        used.add(slot)
+        return slot
+
+    for title in range(1, 29 if development else 3):
         src = 0x5CDCE + 10*title
         record = bytearray(reference[src:src+10])
-        for j, cell in enumerate(record[1:], 1):
-            if cell >= 0xF0:
-                continue
-            if cell >= 12:
-                raise ValueError("Unexpected reference title cell")
-            start = 0x1B0000 + tx.word(reference, 0x1B6000 + 2*cell)
-            tiles = reference[start:start+144]
-            if any(tiles[1::2]):
-                raise ValueError("Expected single-plane area tiles")
-            # Three groups of four tiles. Mode 0 is literal, 1 is blank.
-            plane = tiles[::2]
-            block = b"\x02\x00" + plane[:32] + b"\x00" + plane[32:64] + b"\x54" + plane[64:]
-            record[j] = 0x80 + cell
-            patch(image, 0x4D1700 + 2*record[j], bytes(2), struct.pack("<H", cursor & 65535))
-            patch(image, cursor, bytes(len(block)), block)
-            cursor += len(block)
+        strips = title_strips(reference, title)
+        # Match the shorter English travel labels. Reuse "Cave" from
+        # Mountain Spirit Cave and "River Town" from Underground River Town.
+        if title == 4:
+            record = bytearray([7, *record[1:4], *record[7:], 0xFD, 0xF8, 0xF8])
+            strips = strips[:9] + strips[18:]
+        elif title in (11, 12, 16):
+            if title == 11:
+                strips = strips[11:26]
+            elif title == 12:
+                strips = strips[10:] + [bytes(24)]
+            else:
+                strips = title_strips(reference, 11)[19:25] + strips[14:26]
+            count = len(strips)//3
+            record = bytearray([10 if title == 11 else 8, *record[1:1+count],
+                                *([0xFD]*(7-count)), 0xF8, 0xF8])
+        elif title in (18, 19, 20):
+            # Put the trial name first, matching the journal and Yabume.
+            trial = title_strips(reference, 18)[:6]
+            if title == 18:
+                strips = strips[15:23] + trial + [bytes(24)]
+            elif title == 19:
+                # The last two letters share a strip boundary with the
+                # apostrophe in the longer English "Dragon's Wail".
+                end = bytes(v & 0xC0 for v in strips[19])
+                strips = strips[12:19] + [end] + trial + [bytes(24)]
+            else:
+                strips = strips[5:18] + [bytes(24)]*2
+            record = bytearray([10, *record[1:6], 0xFD, 0xFD, 0xF8, 0xF8])
+        elif title >= 25:
+            strips = dungeon_strips(reference, title)
+            count = len(strips)//3
+            start = {25: 11, 26: 11, 27: 10, 28: 12}[title]
+            record = bytearray([start, *record[1:1+count], *([0xFD]*(7-count)), 0xF8, 0xF8])
+        cells = [c for c in record[1:] if c < 0xF0]
+        if len(cells)*3 != len(strips) or cells != list(record[1:1+len(cells)]):
+            raise ValueError("Unexpected reference title cells")
+        for j, cell in enumerate(cells):
+            slot = 0x80 + cell if title <= 17 else None
+            record[j+1] = store_cell(strips[3*j:3*j+3], slot)
         dest = 0x4D5800 + 10*title
         image[dest:dest+10] = record
+
+    if development:
+        # Shortened reference names also left holes in the high slots.
+        reusable = iter(sorted(set(range(0xF0)) - used))
+        records = json.loads(RECORDS.read_text(encoding="utf-8"))
+        for title, start, strips in area_titles.cards(reference, title_strips, records):
+            cells = [store_cell(strips[j:j+3], share=True) for j in range(0, len(strips), 3)]
+            record = bytes([start, *cells, *([0xFD]*(7-len(cells))), 0xF8, 0xF8])
+            dest = 0x4D5800 + 10*title
+            image[dest:dest+10] = record
 
 
 def install_table(image, rows, encoder):
@@ -192,7 +418,7 @@ def checksum(image):
     struct.pack_into("<HH", image, 0x40FFDC, value ^ 65535, value)
 
 
-def build():
+def build(*, development=False):
     baseline = tx.ips.DEFAULT_ROM.read_bytes()
     reference = tx.find_rom(tx.EN_SHA1)
     if hashlib.sha1(baseline).hexdigest() != tx.ips.PATCHED_SHA1 or reference is None:
@@ -202,13 +428,35 @@ def build():
     rows = list(rt.read_source(tx.OUT / "japanese.jsonl"))
     rt.rebuild(baseline, rows, rt.Encoder(alphabet))
     mixed = install_font(image, reference, alphabet)
-    install_commands(image, reference)
-    install_titles(image, reference)
+    install_commands(image, reference, development)
+    install_titles(image, reference, development)
     encoder = rt.Encoder(mixed)
     changes = json.loads(PILOT.read_text(encoding="utf-8"))
+    english = tx.extract(reference, mixed, 2381, 1880)
+    if development:
+        opening.install(image, reference, patch)
+        staff.install(image, reference, patch)
+        install_clear_badge(image)
+        storefronts.install(image)
+        items.install_spells(image, patch)
+        widths = {char: image[SIZES+2*i] if i else 3 for i, char in LATIN.items()}
+        for source in (MENUS, RECORDS, DUNGEON):
+            for key, text in json.loads(source.read_text(encoding="utf-8")).items():
+                if key in changes and changes[key] != text:
+                    raise ValueError(f"Conflicting translation at ID {key}")
+                changes[key] = text
+        trap_labels(rows, changes, widths)
+        for group in (items.translations(rows, english, widths),
+                      bestiary.translations(rows, english, widths),
+                      journal.translations(rows, widths),
+                      town.translations(rows, widths)):
+            for i, text in group.items():
+                if str(i) in changes and changes[str(i)] != text:
+                    raise ValueError(f"Conflicting translation at ID {i}")
+                changes[str(i)] = text
     for key, text in changes.items():
         if not key.isdecimal() or not 0 <= int(key) < rt.COUNT or key != str(int(key)):
-            raise ValueError(f"Invalid pilot ID {key}")
+            raise ValueError(f"Invalid translation ID {key}")
         row = rows[int(key)]
         commands = r"\{(?:call|strvar|numvar|event|sound|icon):[^}]+\}|\{(?:break|clear|next)\}"
         if re.findall(commands, row["text"]) != re.findall(commands, text):
@@ -218,21 +466,29 @@ def build():
         row["text"] = text
     # ID 3465 starts at the 04 operand of ID 3464's first spacing command.
     # This byte is also the digit 3, so it must retain its single-byte form.
-    rows[3465]["text"] = "3" + rows[3465]["text"].removeprefix("３")
-    english = tx.extract(reference, mixed, 2381, 1880)
-    # Keyboard and the unchanged monster names on the first bestiary page.
-    for i in (*range(398, 403), *range(453, 462)):
+    rows[3465]["text"] = "3" + rows[3464]["text"].removeprefix("{fn:0004}")
+    # Only the pilot takes the first page directly from the old reference.
+    for i in range(398, 403):
         rows[i]["text"] = english[i].text
+    if development:
+        name_patch.install(image, rows, encoder, patch)
+    else:
+        for i in range(453, 462):
+            rows[i]["text"] = english[i].text
     offsets, splits, size = install_table(image, rows, encoder)
     checksum(image)
     return image, offsets, splits, size
 
 
 if __name__ == "__main__":
-    image, offsets, splits, size = build()
-    with tempfile.TemporaryDirectory(dir=OUTPUT.parent) as folder:
-        temp = Path(folder) / OUTPUT.name
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dev", action="store_true", help="include names, rankings, items and menus")
+    args = parser.parse_args()
+    output = DEVELOPMENT if args.dev else OUTPUT
+    image, offsets, splits, size = build(development=args.dev)
+    with tempfile.TemporaryDirectory(dir=output.parent) as folder:
+        temp = Path(folder) / output.name
         temp.write_bytes(image)
-        temp.replace(OUTPUT)
-    print(f"{OUTPUT}  {hashlib.sha1(image).hexdigest()}")
+        temp.replace(output)
+    print(f"{output}  {hashlib.sha1(image).hexdigest()}")
     print(f"{len(offsets)} IDs  {size} bytes  split IDs {splits}")
