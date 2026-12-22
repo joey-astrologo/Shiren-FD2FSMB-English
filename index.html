@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#163d39">
+<meta name="description" content="An English wiki for FD2FSMB v2.48 with dungeon encounters, item prices, fusion recipes, traps and Blank Scroll spells.">
+<title>FD2FSMB · English wiki</title>
+<link rel="stylesheet" href="wiki.css">
+<script defer src="data.js"></script>
+<script defer src="wiki.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to guide</a>
+<header><div class="frame">
+<a class="brand" href="#start">FD2FSMB Wiki <small>v2.48</small></a>
+<label class="search"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
+<input id="query" type="search" aria-label="Search the whole wiki" placeholder="Search items, monsters, dungeons…" autocomplete="off"><kbd>/</kbd></label><button id="toggle" type="button" aria-expanded="false" aria-controls="chapters">Guide ☰</button>
+</div></header>
+<div class="frame layout">
+<nav id="chapters" aria-label="Guide chapters">
+<strong>Explore</strong>
+<a href="#start">Getting started</a>
+<a href="#routes">Dungeon guide</a>
+<a href="#floors">Floor encounters</a>
+<strong>Inventory</strong>
+<a href="#items">Items &amp; prices</a>
+<a href="#spells">Blank Scrolls</a>
+<a href="#fusion">Fusion Pot</a>
+<a href="#seals">Equipment seals</a>
+<a href="#combos">Resonance</a>
+<strong>Survival</strong>
+<a href="#monsters">Monsters &amp; meat</a>
+<a href="#tactics">Monster tactics</a>
+<a href="#hazards">Houses &amp; traps</a>
+<a href="#changes">Changes in v2.48</a>
+<a href="#sources">Sources &amp; scope</a>
+</nav>
+<main id="main" tabindex="-1">
+<noscript>Enable JavaScript to search, filter and open the reference tables. The articles below can also be read without it.</noscript>
+<section id="start">
+<h1>Shiren the Wanderer</h1>
+<p class="subtitle">Fushigi no Dungeon 2 · Mild Balance</p>
+<div class="shortcuts" aria-label="Quick links">
+<a href="#items"><span data-sign="shop"></span>Items &amp; prices</a>
+<a href="#fusion"><span data-sign="pottery"></span>Fusion recipes</a>
+<a href="#seals"><span data-sign="smith"></span>Equipment seals</a>
+<a href="#routes"><span data-sign="ranking"></span>Dungeon guide</a>
+<a href="#monsters"><span data-sign="meal"></span>Monsters &amp; meat</a>
+<a href="#floors"><span data-sign="depot"></span>Floor encounters</a>
+</div>
+<h2><span data-sign="inn"></span> Valley Inn</h2>
+<p>Talk to the barkeep for food. On the road, use <b>Info</b> to check unfamiliar items. Keep a Revival Herb in your bag if you find one. It cannot revive you from inside a pot.</p>
+<aside><b>Save on the first turn.</b> After taking the stairs, open <b>Other → Suspend</b> before you move, attack or use an item. Wait for the power-off message. If you already acted, take the next stairs and try again. Choose the suspended adventure when you return.</aside>
+<h2 id="first-run">Your first trip up Table Mountain</h2>
+<p>If Mugura blocks the road, hold <b>B</b> and move toward him to swap places. Once you’re outside, use <a href="#floors/Impasse%20Valley/1">Impasse Valley</a> in the floor lookup. It covers the whole journey even when the name on the title card changes.</p>
+<ul>
+<li><b>After 4F</b> you reach Bamboo Village. Look for Pekeji in the shop. If you picked up more than you can afford, <a href="#items/@shop">put the unpaid item back</a> before leaving.</li>
+<li><b>After 7F</b> you reach Summit Town. Visit Gaibara’s pottery to learn about <a href="#fusion">fusion</a>. If you meet a courier on the road, check the destination and empty any pot you want to send.</li>
+<li><b>After 14F</b> you reach Boulder Valley. If you’re escorting Surala, keep her safe on the way there. <b>After 21F</b> you reach Cave River Town. Check your supplies before continuing toward Waterfall Cave.</li>
+</ul>
+<p>You can start the town quests before you finish the climb. See <a href="#routes/@unlock">how to unlock the dungeons</a> for entrances and story spoilers.</p>
+<h2>What changes in Mild Balance?</h2>
+<p>Monsters can reach a fourth rank. Equipment can gain seals as it grows, and certain combinations <a href="#combos">resonate</a>. A sword and an herb can even fuse. Inspect the seal count before sacrificing a rare ingredient.</p>
+<h3>Growth and awakening</h3>
+<p>Defeating a foe with a normal attack earns equipment experience. Odd growth levels can grant seals. Even levels give an upgrade equal to half the level. At level 10, fill the gauge once more for a +10 bonus. Blessed gear earns an extra point of equipment experience.</p>
+<p>Yellow flashes signal awakening. Defeating foes and moving to the next floor quickly help build it up. Expect stronger attacks and defense, plus chances for critical hits, extra attacks and status effects. Hunger, a trap or a bad condition can end the streak. Monster transformations prevent awakening.</p>
+<h3>What to keep safe</h3>
+<p>Use a <b>Storage Pot</b> to send valuables back to Valley Inn. Empty a pot before sending it by courier. The courier delivers the container but discards what is inside. A Todo Shield helps against Theftodo. A Grip Bracer also protects against disarming.</p>
+<p class="note">This unofficial guide contains spoilers for dungeon rewards and recipes. Read <a href="#changes">what changed since v2.47</a> or check the <a href="#sources">source notes</a>.</p>
+</section>
+<section id="routes">
+<h1>Dungeon guide</h1>
+<div class="jump"><a href="#routes/@unlock">Unlocks &amp; entrances</a><a href="#routes/@ranked">Ranked dungeons</a><a href="#routes/@fei">Fei’s puzzles</a><a href="#routes/@kron">Kron’s Blessing</a><a href="#routes/@unranked">Guest challenges</a></div>
+<p class="intro">Story and reward spoilers ahead. Start with Impasse Valley, the climb up Table Mountain. You can work on both town quests across several adventures.</p>
+<h2 id="unlock">How to unlock the dungeons</h2>
+<p>On a <b>New game</b>, <a href="#routes/@dungeon-1">rescue the Golden Condor</a> to open the <a href="#routes/@unranked">guest’s 33 challenges</a>. Food God Shrine and Scroll Cave each need the rescue and a town quest. You can clear them in either order.</p>
+<p>Starting a new journal with <b>Postgame</b> instead sets the story clears and supplies the cart. You can go straight to the entrances below. This is a starting option for a new journal. Keep your existing save if you want to continue your adventure.</p>
+<aside><b>Store your gear first.</b> What you carry disappears when you enter Food God Shrine or Scroll Cave. Leave valuables at the Storage Depot. Make room in your bag for quest gifts, too.</aside>
+<h3 id="gaibara">Gaibara’s pots and the entrance to Scroll Cave</h3>
+<ol>
+<li>Visit Gaibara’s workshop in <b>Summit Town, after 7F</b>. Bring an empty pot you can spare and let him inspect it. He breaks it. The game skips Monster Pots and Todo Pots. Store any other pots you care about first.</li>
+<li>Keep visiting on later adventures. Bring another spare pot for the Unbreakable Pot scene. Continue through the Stress Relief Pot scene until Gaibara presents the <b>Fusion Pot</b>. Buying one elsewhere won’t advance his story.</li>
+<li>Once you have also rescued the Condor, return to <b>Valley Inn</b>. Look for the fourth apprentice near the cart. Go back to the workshop in Summit Town and speak to Saruyama. Enter <a href="#routes/@dungeon-3">Scroll Cave</a> behind the hanging scroll marked <b>Heart of the Pot</b>.</li>
+</ol>
+<h3 id="naoki">Naoki’s restaurant and the entrance to Food God Shrine</h3>
+<ol>
+<li>Look for the wandering cook on <b>1F–2F</b> of Impasse Valley. Throw his empty Bufoo’s Staff [0] at a Mamul. Pick up the meat and give it to him. His appearance is random.</li>
+<li>Start <a href="#routes/@gaibara">Gaibara’s pot quest</a> as well. On a later trip, eat at <b>Gakeppuchi</b>, the cliffside restaurant in Summit Town. The awful meal is part of the quest.</li>
+<li>On another adventure, look for Naoki on <b>1F–6F</b> and escort him to Summit Town. Visit the restaurant, agree to cover his fee and pay him <b>10,000 Gitan</b>. You can pay in installments.</li>
+<li><b>Return to Gakeppuchi after paying.</b> Leave a bag slot free and talk to Toshio to receive the Bufoo’s Staff Naoki left behind. This handoff advances the quest.</li>
+<li>Once you have also rescued the Condor, return to <b>Bamboo Village, after 4F</b>. Follow the crowd to the lightning-struck stone monument on the hill at the north end of the village. The hole under it leads to <a href="#routes/@dungeon-2">Food God Shrine</a>.</li>
+</ol>
+<h3 id="final">Fei’s Final Problem</h3>
+<p>Rescue the Golden Condor, clear <b>both</b> Food God Shrine and Scroll Cave, and solve <b>one</b> of <a href="#routes/@fei">Fei’s puzzles</a>. You can finish each rescue from 16F onward. The 99F badges and the other 49 puzzles are optional. Talk to Fei in <b>Valley Inn</b> and accept his new dungeon invitation. If you declined, ask again and choose <b>Final Problem</b>.</p>
+<h3 id="cart">Gara’s cart and the six extra ranked dungeons</h3>
+<p>Finish <a href="#routes/@dungeon-4">Final Problem</a> and take the stairs in the village beyond 99F. Look for <b>“Solved Fei’s Final Problem!”</b> on the results screen. Back at <b>Valley Inn</b>, accept a lift from <b>Gara</b> near the cart. All six destinations appear together alongside Bamboo Village and Summit Town.</p>
+<p>Choose <a href="#routes/@dungeon-5">Fei’s Extra</a>, <a href="#routes/@dungeon-6">Pot Cave</a>, <a href="#routes/@dungeon-7">10K Road</a>, <a href="#routes/@dungeon-8">No-Pickup Cave</a>, <a href="#routes/@dungeon-9">Golden Room</a> or <a href="#routes/@dungeon-10">Demon Cave</a>. For the separate unranked list, speak to the guest inside the inn.</p>
+<h2 id="ranked">Ranked dungeons</h2>
+<p>Choose a dungeon name to see its monsters by floor. Check <b>Rankings</b> in the journal for individual runs. The Valley Inn sign tracks clear records, including your fastest time even when the run scores too little for the top 20.</p>
+<div id="route-list"></div>
+<h2 id="fei">Fei’s puzzles</h2>
+<p>Talk to Fei in Valley Inn to open puzzles 1–50. Once you qualify for <a href="#routes/@final">Final Problem</a>, decline his invitation to the new dungeon and speak to him again. You can now choose puzzles 51–100 without clearing all 50 on the first page.</p>
+<details><summary>Show solutions for puzzles 1 and 100</summary>
+<p><b>1.</b> Step northwest, west, north, east, north and east. Follow the right wall north, then head west along the top wall to the stairs.</p>
+<p><b>100.</b> Take one step north. Attack the wall ahead and move north onto the hidden Big Room trap. The stairs are now ten tiles due south. The traps beyond them spell out a congratulatory message.</p>
+</details>
+<p>The menu splits the 100 puzzles into two sets of 50. In a puzzle, Other → Suspend returns you to Valley Inn. Choose Give up for the restart prompt. The puzzle rules make attacks, throws and trap activation reliable. Use that certainty to plan moves. These puzzles are separate from the Final Problem.</p>
+<h2 id="kron">Kron’s Blessing</h2>
+<p>After clearing Final Problem, use the sign in Valley Inn to choose a blessing. The sign remembers your selection through a dungeon suspend. Check <b>Current</b> before you leave.</p>
+<ul>
+<li><b>Wanderer</b> gives you ordinary play. Choose it to switch back.</li>
+<li><b>Trapper</b> rewards trap use. In this mode, leading a Mamul onto Sleep Gas earned 2 EXP while two direct kills earned none.</li>
+<li><b>Ally</b> can bring companions. Oryu, Pekeji and Zato-Kechi joined on Food God Shrine 1F in testing.</li>
+<li><b>Monster</b> alternates forms on a 25-turn countdown. Reverting early costs half your current HP in Fullness. Leave at least 0.5 Fullness after paying to avoid using a turn.</li>
+<li><b>Aura</b> helps you reach Super mode. Check your equipment values again after changing floors because the boost can end.</li>
+</ul>
+<h2 id="unranked">Unranked challenges</h2>
+<p>After rescuing the Golden Condor, speak to the guest immediately to your left inside Valley Inn. Choose Yes. Clearing one of the 33 choices adds a check beside it in the menu. These marks survive a restart and stay separate from ranked scores and times. Defeat can still cost you the contents of your bag. The floor beside each name is the one where you take the stairs to finish.</p>
+<div id="extras"></div>
+</section>
+<section id="floors">
+<h1>Floor encounters</h1>
+<p>Choose a floor to see its regular monster pool. Select a name to check HP, attack, defense and matching seals. Special rooms, bosses, bonus spawns and custom settings can change what actually appears.</p>
+<div class="picker"><label>Dungeon<select id="dungeon"></select></label><label>Floor<input type="number" min="1" id="floor" value="1"></label><div><button id="prev" aria-label="Previous floor">−</button><button id="next" aria-label="Next floor">+</button></div></div>
+<div id="floor-list" aria-live="polite"></div>
+</section>
+<section id="items">
+<h1>Items &amp; prices</h1>
+<div class="jump"><a href="#items/@inventory">Item list</a><a href="#items/@shop">Shop prices</a><a href="#items/@conditions">Blessings and curses</a><a href="#items/@pots">Pots</a></div>
+<p>Search an item or type a price in Gitan. Buy and sell are <b>base values</b>. Built-in seals, upgrades, charges, stack size and condition can change the quote. Check <a href="#seals">seal values</a> before identifying equipment by price alone.</p>
+<p>Equip arrows and press <b>L</b> to shoot. Pick up missed Wood and Iron Arrows. Silver Arrows pierce and vanish. Bomb Arrows explode even on a miss. Keep some distance.</p>
+<aside><b>New Test only</b> marks ten additions from v2.48. Peaches are grouped with herbs. Slots are the standard equipment capacity before bonuses.</aside>
+<div id="inventory"></div>
+<h2 id="shop">How to read a shop price</h2>
+<p><b>Buy</b> is what you pay. <b>Sell</b> is what the shop offers you. The smaller amounts show the adjustment for one upgrade, staff charge or pot slot. An ordinary Katana starts at 800 Gitan. Each upgrade adds 80, so a +2 Katana with no extra seals costs 960. The same sword sells for 300 + 60 = 360 Gitan.</p>
+<p>For a sword, shield, staff or pot, a blessing adds one price increment and a curse subtracts one. For herbs, food, bracers, scrolls, arrows and meat, the author lists a 10% increase or decrease. Some items share prices, so treat a match as a clue.</p>
+<p>If you can’t afford something you picked up, use <b>Put</b> to return it inside the shop before you walk out. For unidentified gear, compare the price with the list above. A yellow name can be an alias. Read an Identify Scroll or put the item into an ID Pot and choose <b>See</b>. The pot can keep its own temporary name even after the item inside is identified.</p>
+<h2 id="conditions">Blessings and curses</h2>
+<p>A bell marks a blessing. A skull marks a curse. Unknown swords, shields and bracers can hide the skull until you identify them. A cursed piece of gear can leave you unable to change equipment. Check with an ID Pot before equipping anything risky.</p>
+<ul>
+<li><b>Weapons and armor.</b> A blessed sword adds 3 attack and a blessed shield adds 3 defense while you’re human. Blessed equipment earns an extra point of equipment experience. A blessed bracer is less likely to crack.</li>
+<li><b>Scrolls and staffs.</b> Read a blessed scroll repeatedly or wave a blessed staff without spending charges until the blessing wears off. A staff with no charges still won’t work. A curse blocks reading and waving.</li>
+<li><b>Food and herbs.</b> A blessed rice ball restores twice the usual Fullness. When a blessed Revival Herb saves you, it becomes an ordinary Revival Herb. A cursed one cannot save you.</li>
+<li><b>Pots.</b> A blessed pot resists breaking when you trip. A cursed pot blocks <b>Put In</b> and <b>Push</b>. You can still remove items from a cursed Holding Pot. Strengthening and Weakening still take effect when you change floors.</li>
+</ul>
+<p>A Blank Scroll cannot be blessed or cursed. A Purify Scroll and a Blessing Bracer also resist curses. Keep a way to lift curses handy when facing Norojo.</p>
+<h2 id="pots">Which pot should I use?</h2>
+<p>Choose a Holding Pot for easy access. A Storage Pot sends items back to Valley Inn. When using a courier, empty the pot first or you’ll lose its contents.</p>
+<ul>
+<li>For a Dividing Pot, reserve two slots. With one slot left it keeps only the original. A Bigpot Scroll can add a slot up to a capacity of ten.</li>
+<li>Strengthening and Weakening Pots act when you change floors. An upgrade cap still applies. Check your sword before you commit to the next floor.</li>
+<li>Water Pot brackets count empty slots. A full four-slot pot shows [0].</li>
+<li>Change floors to escape a Hand Trap Pot early. Using the last slot or inserting a cursed weapon avoided the trap in testing.</li>
+<li>A Healing Pot consumes the item even at full HP. A Surprise Pot refuses new items and can release monsters when broken. An Unbreakable Pot thrown at a wall vanishes along with everything inside.</li>
+</ul>
+</section>
+<section id="spells">
+<h1>Blank Scrolls</h1>
+<p>Choose <b>Scribe</b> on a Blank Scroll. Enter a complete English spell, up to six letters. Capitalization is optional. You can write only once. The game’s <b>Info</b> window shows the first spelling. Write <b>Light</b> to reveal the map. For a Monster House, any one of the six spellings works. A scribed <b>Letter</b> gives no shop bonus. Carry a genuine Introduction Letter outside pots for that effect.</p>
+<div id="spellbook"></div>
+<h2>How to use the result</h2>
+<p>Use <b>Put</b> for Haven and Time Bomb. Reading either spends the scroll on a hint. The Time Bomb Scroll explodes on turn five, counting placement. The Time Bomb floor trap fires on turn four. For Genocide, use <b>Toss</b> and hit a member of the family you want to banish.</p>
+<p>Rewind restores your position and condition at the start of this floor and spends the scroll. Slumber affects your room and leaves the monsters fast when they wake. Fastfoe reaches other rooms too. If you need to remove dangerous enemies immediately, Massacre affects the current room.</p>
+</section>
+<section id="fusion">
+<h1>Fusion Pot</h1>
+<div class="jump"><a href="#fusion/@recipes">Recipe finder</a><a href="#fusion/@ordinary">Ordinary fusion</a><a href="#fusion/@mixed">Mixed recipes</a></div>
+<p>Start with two free spaces. Choose <b>Put In</b> for each ingredient in order. Use <b>See</b> to check the contents. If you see two items, the recipe failed. Each insertion still used a space. Face a nearby wall and choose <b>Toss</b> to break the pot and recover the contents.</p>
+<h2 id="ordinary">Ordinary fusion comes first</h2>
+<p>For swords, shields and bracers, put the one you want to keep in first. Dragon Killer+2 and Exorcist Sickle+3 produce Dragon Killer+5 with Dragon and Ghost. A donor’s seals transfer in order until the slots fill. Two staffs of the same kind add their charges up to 99.</p>
+<p>For swords and shields, put the blessed piece first to preserve its blessing. Combining one blessed and one cursed piece leaves a curse. With two staffs or two bracers, the blessing and curse cancel in either order.</p>
+<p>Check <b>Info</b> for space first. A Healing Bracer with Heal and Alert already fills its two slots. Adding a blessed Trap Scroll leaves both items in the pot. With the second slot open, the same scroll adds Trapper.</p>
+<h2 id="mixed">Mixed recipes</h2>
+<p>Check for a specific pair first, then an item category, then an added seal. Only reverse the order if another row allows it. The <b>bell</b> marks a blessing. The <b>skull</b> marks a curse. A condition applies only to the item it appears under.</p>
+<aside>A blessed Forgetful Herb added to an ordinary Haven Scroll makes a Rewind Scroll. Start with a cursed Haven Scroll instead and the specific recipe wins, giving you a Blank Scroll.</aside>
+<div id="recipes"></div>
+</section>
+<section id="seals">
+<h1>Equipment seals</h1>
+<div class="jump"><a href="#seals/@abilities">Seal list</a><a href="#seals/@chances">Status chances</a><a href="#seals/@hex">Hex chances</a></div>
+<p>Use <b>Info</b> to see the seals and free slots. An Unseal Scroll removes a fused seal of your choice. Equipment can hold up to eight seals. A seal’s buy and sell values are adjustments to the base item price.</p>
+<h2>Matching a monster</h2>
+<p>One matching sword seal gives 1.5× damage rounded down. Two give 3×, three give 5× and four or more give 9×. Duplicates count. Ghost and Plant triple damage against a Monster Daikon. Ghost and Toss do the same, with Toss also helping against Old Man Tanks. Bandits take no Toss bonus.</p>
+<p>A Gitan Club spends 100 Gitan for 50% more damage before the matching seals apply. Missing is free. Hitting with 1–99 Gitan spends it all for no bonus.</p>
+<h2>Sleep and Daze on swords</h2>
+<p>Put a sword in first and add a Sleep Herb for Sleep or a Confusion Herb for Daze. Each gets a separate roll per hit. Sleep lasts three turns and Daze lasts ten. Both timers run during sleep. If an effect lands again, its timer starts over, even when that shortens a longer effect.</p>
+<h2>Status chances by seal count</h2>
+<p>Read each percentage as the chance for one effect on a qualifying hit. A sword needs to connect. A shield can trigger against an adjacent archer, even on a shot. One empty tile between you and the archer prevents it. Blind affects sight, Mirage can make the target flee, Seal blocks special moves and Slow changes the timing of the next attack.</p>
+<p>Notice the reversal for shields. Four copies of Seal give 50% on a sword and 37.5% on a shield. Four copies of Slow give the opposite chances.</p>
+<div id="chances"></div>
+<h3>Hex</h3>
+<p>Hex can inflict several effects at once. It makes a separate check for each effect missing from your gear. A dedicated seal uses its own chance instead. Stacking Hex does not raise the odds. Seal clears confusion, so the final condition can differ from what triggered.</p>
+<div id="hex"></div>
+<h2>Blessings, curses and rust</h2>
+<p>A cursed weapon or shield can get stuck. Move away from Norojo before reading a Purify Scroll or she can curse it again. A Blessing Bracer helps prevent curses. A Chrome Scroll protects a sword or shield from rust and can repair cracks in a bracer.</p>
+<div id="abilities"></div>
+</section>
+<section id="combos">
+<h1>Resonance</h1>
+<p>Equip the listed pieces together and look for <b>“Your gear began to resonate.”</b> A dash means that slot is unrestricted. The effect belongs to the combination. Fusing the items does not reproduce it.</p>
+<p>Try a Dotanuki with an Alert Bracer for two extra Sleep seals or a Clear Mind Bracer for two extra Daze seals. Either pair alone gives a 12.5% chance on a hit. Add one matching seal for 25% or five for 100%.</p>
+<div id="pairs"></div>
+</section>
+<section id="monsters">
+<h1>Monsters &amp; meat</h1>
+<div class="jump"><a href="#monsters/@bestiary">Monster stats</a><a href="#monsters/@forms">Meat bonuses and prices</a><a href="#tactics">Monster tactics</a></div>
+<p>See <a href="#tactics">monster tactics</a> for special moves and counters. In the game’s bestiary, use Left and Right to change rank and L and R to move ten entries at a time.</p>
+<p>Search by family, rank name or weapon seal. Stats are the base values before auras and dungeon modifiers. Meat prices are listed separately from the experience reward. Some forms share a name. Use the family and rank to tell them apart.</p>
+<h2>Before you attack</h2>
+<p><b>Bomb Urchin</b> turns orange and stops moving at half HP or less. Another hit can set it off. Eye, Bomb and Aqua still work together when it stops. <b>Ether Devils</b> can appear as “Someone” in combat messages.</p>
+<p>A Dragon Shield reduces a 30 HP breath to 15. Pair it with Dragon Killer to cut that to 3. Against Tank shells, a Katana with a Mine Nabari Shield cuts a 20 HP hit to 2. A missed Bomb Arrow can still explode at your feet and bypass Blast.</p>
+<div id="bestiary"></div>
+<h2 id="forms">Using meat</h2>
+<p>Bufoo’s Staff turns a monster into meat. Eat the meat to take its form. Iron-Head can strike around corners and reach two tiles in a straight line. Debuta’s throwing range goes from two to eight tiles across its ranks. Gyazar can cross water, recover from status effects immediately and reduce indirect damage to 2.</p>
+<p>Use this table to compare the attack and defense bonuses when you transform. These are separate from the monster’s own stats. The list includes forms that can be made into meat and two special rewards. A zero price is a table value and does not promise that a shop stocks the item.</p>
+<p>In <a href="#routes/@dungeon-2">Food God Shrine</a>, Face-First Warrior Meat gives +20 attack and +10 defense. At 99F, Guard Meat gives +100 attack and no defense bonus. Guard Dog Meat gives +50 attack and +25 defense. Leave one bag slot free before talking to Naoki.</p>
+<div id="meat"></div>
+</section>
+<section id="tactics">
+<h1>Monster tactics</h1>
+<p>Search any rank name or a threat like theft. Rank lists follow the game’s order and omit repeated names. Each entry describes one family. The <a href="#monsters">monster table</a> lists individual stats, meat prices and weapon weaknesses.</p>
+<p>These field notes combine the author’s descriptions with selected encounters in v2.48. Damage from individual fights can vary with your gear. Meat abilities are marked separately where they matter.</p>
+<div id="family-notes"></div>
+</section>
+<section id="hazards">
+<h1>Houses &amp; traps</h1>
+<div class="jump"><a href="#hazards/@houses">House types</a><a href="#hazards/@traps">Trap effects</a></div>
+<p>A quiet room can turn into a Monster House after you enter it. In eligible rooms, an invisible trigger can arm the encounter. Moving to another clear tile in the same room and remaining there at the end of the action can bring the monsters in. Keep an escape item handy even after exploring the room.</p>
+<h2>Special Monster Houses</h2>
+<p>These are the possible families for each theme. Repeated entries in the game’s selection table are shown once.</p>
+<div id="houses"></div>
+<h2>Managing traps</h2>
+<p>Equip a Trapper Bracer and choose <b>Trap → Set</b>. <b>Take</b> gives you a one-use Trap Pot. <b>Break trap</b> removes the tile without spending a turn. In the tested editor, S, M and L correspond to countdowns of 1, 5 and 15. Available choices vary.</p>
+<aside><b>Large Mine can kill you at 3 HP or less.</b> Without blast protection you keep one quarter of your current HP, rounded down. At 4 HP you survive with 1 HP. At 15 HP you keep 3.</aside>
+<p>Check <b>Other → Info → Floor</b> for the pitfall destination. Timers below count the turn you trigger the trap.</p>
+<div id="traps"></div>
+</section>
+<section id="changes">
+<h1>Changes in v2.48</h1>
+<p>The Japanese wiki’s menu says v2.47. Some articles describe earlier builds. The patch author’s v2.48 changelog and tables take priority here. The English labels follow this project’s development build.</p>
+<h2>Ten additions with a catch</h2>
+<p>Look in <b>New Test</b>, the special dungeon for unused items. Don’t plan a normal run around finding these. The update also changed placeholder names, with the quest item excepted.</p>
+<div id="exhibits"></div>
+<h2>Other changes</h2>
+<ul><li>Three more dungeons were added outside the rankings. The <a href="#routes">dungeon guide</a> groups the current routes by their menu category.</li><li>A blessed Rotten Rice Ball now restores twice its usual Fullness.</li><li>When your sword grows, the equipped shield now gets its proper equipment experience.</li></ul>
+<h2>What the English patch fixes</h2>
+<p>The Valley Inn sign recognizes low winning scores such as 61,000. A faster clear can update your best time even outside the top 20. Final Problem now saves to its own clock instead of Impasse Valley’s. Times in older saves stay as recorded.</p>
+<h2>Trap corrections</h2>
+<p>The <a href="https://w.atwiki.jp/hack_shiren/pages/37.html">older trap chart</a> describes a different Large Mine. Check <a href="#hazards/Large%20Mine">survival at low HP</a>. Shiren’s Blind Trap lasts 25 turns, and 200,000 Gitan alone cannot guarantee a letter from the Gamara Switch.</p>
+<h2>Two easy mistakes</h2>
+<p>The author’s seal notes give 31 as the denominator for Sleep and Daze. The game actually rolls 0 through 31, so one seal has a 2 in 32 chance. The notes also list Bandits under Toss. All four Bandit ranks took ordinary damage in the v2.48 combat tests.</p>
+</section>
+<section id="sources">
+<h1>Sources &amp; scope</h1>
+<p>Independent English companion to <b>6-912’s FD2FSMB v2.48</b>. The <a href="https://w.atwiki.jp/hack_shiren/pages/1.html">Japanese community wiki</a> guides the topics. Thanks to its contributors and the hack author. The explanations here were written in English using the project’s translation, the author’s bundled notes and game data.</p>
+<p>The <a href="https://w.atwiki.jp/hack_shiren/pages/42.html">FAQ</a> links v2.48. The <a href="https://w.atwiki.jp/hack_shiren/pages/56.html">dungeon overview</a> identifies its list as v2.35. See <a href="#changes">version corrections</a> before using older charts.</p>
+<h2>Reading the tables</h2>
+<p>For the underlying checks, see the project’s <a href="https://github.com/joey-astrologo/Shiren-FD2FSMB-English/blob/HEAD/GAMEPLAY.md">gameplay tracker</a> and <a href="https://github.com/joey-astrologo/Shiren-FD2FSMB-English/blob/HEAD/FUSION.md">Fusion Pot reference</a>. The original community guide calls the main adventure Table Mountain. In the English rankings, look for Impasse Valley.</p>
+<p>Prices, monster stats, encounters, recipe conditions, resonance flags and seal values come from the Japanese v2.48 tables. The item catalog omits the numbered New Item placeholders. Monster lists omit category headings, spare rows and the stopped Urchin alias. Entry counts include forms that share a name.</p>
+<p>The author’s v2.48 notes supply special rules and strategy details. Selected combat effects, spell input, fusion, saving and equipment combinations were checked in Mesen. The full English console playthrough is pending. Encounter lists show regular spawns. Special events can add other monsters.</p>
+<h2>Japanese reference articles</h2>
+<div id="references"></div>
+<p><a href="https://github.com/joey-astrologo/Shiren-FD2FSMB-English">English translation project on GitHub ↗</a></p>
+</section>
+<section id="search"><h1>Search results</h1><div id="results" aria-live="polite"></div></section>
+<footer>FD2FSMB <b>v2.48</b> &nbsp; · &nbsp; Community guide &nbsp; · &nbsp; <a href="#sources">Sources</a></footer>
+</main></div>
+</body></html>
