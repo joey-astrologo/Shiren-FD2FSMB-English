@@ -1,0 +1,64 @@
+family	tactics
+01	Gitan Mamul moves at double speed and drops 2,000 Gitan. Its meat also gives double speed.
+02	They cross water. Death Lord moves at triple speed and passes through walls, including in meat form.
+03	Use melee. Gyazar recovers from status effects immediately. Even a Sealing Staff did just 2 damage and left its abilities intact. Its meat lets you cross water.
+04	Watch the line of fire. The four ranks shoot Wood, Iron, Silver and Bomb Arrows in that order. Silver pierces and Bomb Arrows can explode even on a miss.
+05	Protect your wallet with a Todo Shield or Grip Bracer. The theft multipliers by rank are 1, 4, 8 and 16, including in meat form.
+06	Count the tiles before stopping to heal. Rock range increases from 2 to 4, 6 and 8 tiles with rank. The same ranges apply when you eat the meat.
+07	Sapped lasts 15, 20, 25 or 30 turns on the first cast. Echo can reflect a cast and halve the Hermit’s current HP.
+08	The Scales seal reduces the damage of its normal attack. Flame Priest meat lets you split when caught in a mine blast.
+09	Odoro can strip sword and shield seals. Chidoro can strip bracer seals too. Use a Rustproof Bracer to protect your gear.
+0A	Theftodo takes items from your bag. A Todo Shield stopped the theft in testing. Rogue Todo can split when hit.
+0B	Anchor blocks the pull. When transformed, you can pull a foe in the same room from up to 2, 4, 8 or 16 tiles away, depending on rank.
+0C	Keep it away from wounded monsters. Killing a Bean Bandit let a Kigni Tribe promote and raised its HP from 40 to 60.
+0D	The dance costs one level per rank, up to four levels in a single attack. Give sleeping ones a wide berth.
+0E	These invisible foes may appear as “Someone” in combat messages. Astral Devil moves at triple speed and passes through walls.
+0F	An item can be a disguised Nduba. Trying to pick it up can reveal the monster and give it an immediate attack.
+10	Iron-Head can reach two tiles in a straight line and strike around corners. Use that reach in meat form.
+11	The four throws cause poison, confusion, sleep and frenzy. Alert blocks sleep. Clear Mind protects against confusion and frenzy. Missed herbs can be picked up.
+12	The drain costs one maximum Power and reduces current Power by the monster’s rank. Elder Absorber meat can reduce an enemy’s Power to 1.
+13	Grip protects against disarming. Check the tiles behind you before approaching. Metal Armor can also knock away arrows.
+14	Dragon breath deals 30 damage without protection. Dragon Shield reduces it to 15. Pair that shield with Dragon Killer to reduce it to 3.
+15	Leave enough HP for a critical hit. One test attack dealt 9 damage compared with 5 on the next ordinary swing.
+16	The first two ranks heal other monsters for 25 and 50 HP. Carbuncle warps a target and grants an aura. Devil Carbuncle also doubles its speed.
+17	Keep track of where it fell. Kimen-Musha and Shogun returned in ghost form on the fifth turn.
+18	Keep ghosts away from other enemies. Possessing a Bean Bandit promoted it to Bandit and doubled its HP.
+19	A Miracle Chicken at 35 of 105 HP turned into a fleeing Chicken. At 36 HP it stayed and attacked twice.
+1A	The fleeing Chicken is worth chasing if the path is safe. A 4 HP Chicken gave 200 EXP. The friendly Chicken is listed separately.
+1B	Defeating Dark Owl can remove the blue outline of the room on the minimap.
+1C	Expect one swing per rank. Sword Gator can make four attempts in a single turn.
+1D	Flying and Hiding Peetan can warp away when hit. After warping, they moved two and three tiles respectively on the next turn.
+1E	Get behind it. In one comparison the same attack dealt 1 damage from the front and 30 from behind.
+1F	Limit the open space nearby. Chopin can call up to three rank-four helpers.
+20	Watch the space behind you. An Impasse Dragon with a monster behind it jumped over Shiren when it had room to land.
+21	Ghost, Air, Iron and Plant all match. Combining several of these on one sword multiplies damage.
+22	A Katana and Mine Nabari Shield together reduce a 20 HP shell hit to 2. Bomb, Iron and Toss match this family.
+23	The apprentice has no special move. Nigiri Shifter can turn supplies into Big Rice Balls. The higher ranks can transform you too.
+24	Back away before reading Purify. Otherwise the next curse can undo your work. A Blessing Bracer helps prevent curses.
+25	An Echo Shield can reflect staff magic. A Skeleton Wizard can transform you into a Mamul. Reflection can transform the caster instead.
+26	Hypnosis can force you to use supplies or unequip gear. Clear Mind prevents it and takes priority over an Echo reflection.
+27	The first two ranks take 10 or 30 points of Fullness. The last two cut maximum Fullness by 5 or 10 points.
+28	Bring enough healing for several exchanges. The author lists a 25 damage cap per hit and immediate recovery from status effects. Be ready for warps and reinforcements.
+29	General Ant and Marshal Ant can close a one-tile gap and attack on the same turn. Their lower ranks take two turns.
+2A	Watch the path it leaves behind. In one encounter Karakuroid placed two Unequip Traps and both stayed active.
+2B	The four ranks deal 5, 10, 15 or 20 damage and can push you back 0, 1, 2 or 3 tiles respectively. Look for dropped belongings.
+2C	On open ground Haboon approached one tile per turn and attacked on the third turn from three tiles away.
+2D	Pot Wrecker fills pots with Weeds. Item Wrecker turned a scroll into a Weed. Grip can protect against the higher ranks’ item changes.
+2E	The four ranks shoot Iron, Silver, Bomb and Poison Arrows. A point-blank shot can trigger status seals on your shield.
+38	From rank two onward, avoid straight lines within five tiles. Bandit Chief throws Bomb or Poison Arrows. Toss gives no bonus against this family.
+39	From rank two onward the Tengu can appear disguised as another enemy. Kid Tengu can also appear in groups from a Summon Trap.
+CA	The glow cuts both current and maximum HP. The four ranks take 2, 4, 6 and 8 HP respectively.
+CB	Umbrella steals staffs and Parasol steals pots. Drummer and Ponpoko can take either. A Todo Shield protected a staff against Ponpoko.
+CC	At half HP or less the Urchin stops moving. Another hit can cause an explosion. Eye, Bomb and Aqua still match the stopped form.
+CD	Sneak Striker can leave a one-tile gap and wait. Moving into that gap can give it the first hit.
+CE	The monkey retreats toward corridors and can flee diagonally after an adjacent hit.
+CF	Beams deal 10, 15, 20 or 25 damage. Even at 11 tiles away in the same room, a beam hit and pushed Shiren back ten tiles.
+D0	This companion can seal an enemy. Marking the spot also reduced a Bean Bandit’s defense to zero.
+D1	Moraby throws unoccupied traps. Its search range starts at four tiles, then increases to eight and sixteen at ranks two and three.
+D2	The alarm wakes naturally sleeping foes across the floor. A separate timed Sleep effect remained active in the test.
+D3	In Match Cave, Crow Tengu crossed a waterway directly. In Impasse Valley it walked around the same obstacle.
+D4	In Match Cave, Chintala walked around a waterway that Crow Tengu crossed. Use the obstacle to gain time.
+D5	Charges deal 10, 20, 30 or 40 damage. Rushing Boar charged from ten tiles away but had to move closer from eleven.
+D6	The companion’s glare can inflict Mirage for ten turns. The message says the target got scared.
+D7	Each attack attempt, even a miss, adds 2 current HP and 1 attack, up to 100 HP and 50 attack. Maximum HP stays unchanged.
+D9	Keyaki is a friendly character. Stop to hear a warning before heading on.

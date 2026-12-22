@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a local English engine pilot from verified FD2FSMB and English images."""
+"""Build the local English pilot or the latest development ROM and both IPS patches."""
 import argparse
 import hashlib
 import json
@@ -8,6 +8,7 @@ import re
 import struct
 import subprocess
 import tempfile
+import zlib
 
 import area_titles
 import bestiary
@@ -15,6 +16,7 @@ import journal
 import town
 import extract_text as tx
 import items
+from make_ips import make_ips
 import name_patch
 import opening
 import staff
@@ -504,15 +506,66 @@ def build(*, development=False):
     return image, offsets, splits, size
 
 
+def write_build(output, image, *, bases=None):
+    """Stage and verify development artifacts before replacing the last build."""
+    with tempfile.TemporaryDirectory(dir=output.parent) as folder:
+        stage = Path(folder)
+        rom = stage / output.name
+        rom.write_bytes(image)
+        if bases is not None:
+            original, np = bases
+            patches = []
+            instructions = []
+            for base, revision, suffix, expected in (
+                (original, "Japan v1.0", "v1.0", tx.ips.ORIGINAL_SHA1),
+                (np, "Japan Rev 1 (NP)", "rev1-np", tx.ips.BASE_SHA1),
+            ):
+                if hashlib.sha1(base).hexdigest() != expected:
+                    raise ValueError(f"Wrong IPS input for {revision}")
+                patch = stage / f"{output.stem}-from-japan-{suffix}.ips"
+                data = make_ips(base, image)
+                patch.write_bytes(data)
+                patches.append(patch)
+                instructions.append(
+                    f"{revision}   CRC32 {zlib.crc32(base):08X}   SHA-1 {expected}\n"
+                    f"  {patch.name}\n  IPS SHA-1 {hashlib.sha1(data).hexdigest()}\n")
+            patch_list = "\n".join(instructions)
+            notes = stage / "README.txt"
+            notes.write_text(f"""FD2FSMB v2.48 English development build
+
+{output.name} is ready to play locally. Keep the ROM private.
+
+Apply exactly ONE patch to a clean, headerless 4,194,304-byte Japanese ROM.
+Match its CRC32 below. IPS cannot detect the wrong revision.
+Both patches include FD2FSMB v2.48 and the English translation.
+The v1.0 patch also includes the revision changes. No separate upgrade is needed.
+
+{patch_list}
+Output  {len(image):,} bytes   CRC32 {zlib.crc32(image):08X}   SHA-1 {hashlib.sha1(image).hexdigest()}
+""", encoding="utf-8")
+            latest = output.parent / "latest-build"
+            latest.mkdir(exist_ok=True)
+            if latest.is_symlink():
+                raise ValueError("Expected a regular latest-build directory")
+            # Preserve the existing ROM path used by regression scripts.
+            copy = stage / "latest.sfc"
+            copy.write_bytes(image)
+            copy.replace(latest / output.name)
+            for artifact in [*patches, notes]:
+                artifact.replace(latest / artifact.name)
+        rom.replace(output)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dev", action="store_true", help="include names, rankings, items and menus")
+    parser.add_argument("--dev", action="store_true", help="build the ROM and both verified IPS patches in build/latest-build/")
+    parser.add_argument("--upgrade", type=Path, default=DEVELOPMENT.parent / "shirento1.1.ips",
+                        help="v1.0 to NP upgrade IPS if a clean NP dump is unavailable")
     args = parser.parse_args()
     output = DEVELOPMENT if args.dev else OUTPUT
     image, offsets, splits, size = build(development=args.dev)
-    with tempfile.TemporaryDirectory(dir=output.parent) as folder:
-        temp = Path(folder) / output.name
-        temp.write_bytes(image)
-        temp.replace(output)
+    write_build(output, image, bases=tx.japanese_bases(args.upgrade) if args.dev else None)
+    if args.dev:
+        print(f"Verified both IPS patches and local ROM in {output.parent / 'latest-build'}")
     print(f"{output}  {hashlib.sha1(image).hexdigest()}")
     print(f"{len(offsets)} IDs  {size} bytes  split IDs {splits}")

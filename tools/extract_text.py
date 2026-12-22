@@ -172,18 +172,26 @@ def find_rom(sha):
     return None
 
 
-def japanese(upgrade):
+def japanese_bases(upgrade):
+    """Return both clean IPS inputs, deriving NP in memory when necessary."""
     original = find_rom(ips.ORIGINAL_SHA1)
     if original is None:
-        raise ValueError("Japanese v1.0 is required for the disassembly comparison")
+        raise ValueError("Need a headerless Japanese v1.0 ROM in roms/ (CRC32 AF5703EE)")
     np = find_rom(ips.BASE_SHA1)
     if np is None:
+        if not upgrade.is_file():
+            raise ValueError(f"Need clean Japan Rev 1 (NP) or {upgrade}")
         patch = upgrade.read_bytes()
         if hashlib.sha1(patch).hexdigest() != ips.UPGRADE_SHA1:
             raise ValueError("Unexpected v1.0 to NP upgrade")
         np = bytes(ips.apply_ips(patch, original)[0])
     if hashlib.sha1(np).hexdigest() != ips.BASE_SHA1:
         raise ValueError("Wrong NP revision")
+    return original, np
+
+
+def japanese(upgrade):
+    original, np = japanese_bases(upgrade)
     hack = ips.DEFAULT_ROM.read_bytes()
     if hashlib.sha1(hack).hexdigest() != ips.PATCHED_SHA1:
         raise ValueError("Rebuild the Japanese baseline with tools/feasibility/apply_ips.py")
