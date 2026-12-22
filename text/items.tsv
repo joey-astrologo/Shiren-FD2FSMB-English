@@ -15,30 +15,30 @@ id	name	description
 777	Drain Buster	Deals extra damage to monsters that drain your stats.
 778	Kajinfumato	A Katana tempered to perfection.
 779	Hiken Kaburasutegi	A Goken-Manjikabura tempered to perfection.
-780	Wood Arrows	Equip these and press L to shoot monsters from a distance.
-781	Iron Arrows	Equip these and press L to shoot monsters from a distance.
-782	Silver Arrows	These pierce monsters. Equip them and press L to shoot.
-783	Bomb Arrows	Explode on impact, even against walls. Equip and press L to shoot.
+780	Wood Arrows	Equip and press L to fire. You can recover missed shots.
+781	Iron Arrows	Equip and press L to fire. You can recover missed shots.
+782	Silver Arrows	Pierce foes and vanish. Equip and press L to fire.
+783	Bomb Arrows	Explode even if they miss or hit a wall. Equip and press L to shoot.
 784	Poison Arrows	Lower the target's Power. Equip and press L to shoot.
 785	New Item 15	In development.
 786	Leather Shield	Raises defense and slows hunger. It never rusts.
 787	Bronze Shield	A bronze shield that raises defense.
-788	Antidote Shield	Raises defense and repels poison.
+788	Antidote Shield	Raises defense and prevents poison from lowering your Power.
 789	Wooden Shield	Raises defense and never rusts.
 790	Iron Shield	A steel shield that raises defense.
-791	Dragon Shield	Raises defense and reduces damage from dragon fire.
+791	Dragon Shield	Halves dragon fire and weakens Flame Priest hits.
 792	Fuma Shield	A strong shield made of Fuma iron.
-793	Battle Counter	Raises defense and counters attacks from monsters.
+793	Battle Counter	Hits back at adjacent foes. Stacks.
 794	Heavy Shield	Offers high defense, but its weight makes you hungry faster.
-795	Echo Shield	Reflects magic attacks.
+795	Echo Shield	Reflects magic attacks and hypnosis.
 796	Reflex Shield	Helps you dodge enemy attacks.
 797	Gilded Shield	Looks impressive and costs a lot, but offers little protection.
 798	Disposable Shield	Offers high defense. It may weaken when you get hit.
-799	Mine Nabari Shield	Reduces damage from explosions.
+799	Mine Nabari Shield	Halves blast damage. Equip a Katana to cut it further.
 800	Todo Shield	Protects your items and money from theft.
 801	Rasen-Fuma Shield	A Fuma Shield tempered to perfection.
 802	Amuteka Shield	A shield made with lost technology. It may have a special effect.
-803	Gitan Shield	Spends 100 Gitan to reduce damage.
+803	Gitan Shield	Spends 100 Gitan to cut damage by 25%. If you have less, it's wasted.
 804	Medical Herb	Restores a little HP.
 805	Otogiri-So	Restores a lot of HP.
 806	Happy Herb	Raises your level.
@@ -57,7 +57,7 @@ id	name	description
 819	Life Herb	Raises your maximum HP.
 820	Expansion Seed	Raises your maximum Fullness.
 821	Contraction Seed	Lowers your maximum Fullness.
-822	Speech Seed	Makes you tell a short story.
+822	Speech Seed	Makes you crack a joke.
 823	Power Herb	Raises your Power by 1.
 824	Antidote Herb	Restores your Power to its maximum.
 825	Poison Herb	Lowers your Power and HP and slows you down.
@@ -80,39 +80,39 @@ id	name	description
 850	Purify Scroll	Lifts curses from the items you carry.
 851	Identify Scroll	Identifies an item.
 852	Light Scroll	Reveals the layout of this floor.
-853	Bigpot Scroll	Increases a pot's capacity.
-854	Airslash Scroll	Whips up a whirlwind that cuts every monster in the room.
-855	Lockjaw Scroll	Seals your mouth for the rest of this floor.
-856	Rewind Scroll	Turns back time.
+853	Bigpot Scroll	Expands a pot up to 10 slots.
+854	Airslash Scroll	Hits all monsters in the room. Damage rises with your level.
+855	Lockjaw Scroll	Seals your mouth until you change floors.
+856	Rewind Scroll	Restarts the current floor.
 857	Trap Scroll	Adds traps to this floor.
-858	Crisis Scroll	Read it when you're in trouble. Something good will happen.
-859	Fastfoe Scroll	Doubles the speed of monsters.
-860	Slumber Scroll	Puts all monsters in the room to sleep for a while.
-861	Powerup Scroll	Boosts the damage you deal to monsters on this floor.
+858	Crisis Scroll	Restores HP. May help with hunger, Power or money.
+859	Fastfoe Scroll	Doubles monster speed across the floor.
+860	Slumber Scroll	Puts foes in the room to sleep. They wake at double speed!
+861	Powerup Scroll	Boosts your damage on this floor.
 862	Massacre Scroll	Wipes out all monsters in the room.
-863	Detonate Scroll	Blasts nearby monsters to bits. You'll get caught in the blast too!
-864	Bigroom Scroll	Turns this floor into one big room.
+863	Detonate Scroll	Blasts nearby foes. Leaves 1/4 of your HP. Fatal below 4 HP!
+864	Bigroom Scroll	Makes one big room. Fails in Impasse Valley.
 865	Monster House Scroll	Creates a Monster House.
-866	Confuse Scroll	Confuses every monster in the room for a while.
-867	Genocide Scroll	Throw it at a monster to stop others of its kind from appearing.
+866	Confuse Scroll	Confuses foes in the room for 20 turns.
+867	Genocide Scroll	Toss at a monster to banish its kind.
 868	Blank Scroll	Choose Scribe and enter a spell like Light. You can only write once.
 869	Lost Scroll	Makes you forget the map.
-870	Heaven Scroll	Strengthens your equipped sword.
-871	Earth Scroll	Strengthens your equipped shield.
+870	Heaven Scroll	Upgrades and uncurses your equipped sword.
+871	Earth Scroll	Upgrades and uncurses your equipped shield.
 872	Chrome Scroll	Coats a sword or shield to prevent rust. Repairs cracks in a bracer.
-873	Withdraw Scroll	Lets you take the contents out of a pot.
+873	Withdraw Scroll	Empties a pot onto the floor. Fails on Blessing Pots.
 874	Slippery Scroll	Prevents you from picking up items on this floor.
-875	Time Bomb Scroll	Place it on the floor. It explodes after a short delay.
-876	Haven Scroll	Place it underfoot to keep monsters from attacking you.
-877	Gather Scroll	Calls monsters to surround you.
-878	Wakeup Scroll	Wakes sleeping monsters.
-879	Rice Ball Scroll	Turns an item into a rice ball.
-880	Return Scroll	Takes you back to Valley Inn.
+875	Time Bomb Scroll	Explodes on turn 5. Putting it down counts as turn 1.
+876	Haven Scroll	Put it underfoot to block melee attacks.
+877	Gather Scroll	Summons monsters next to you.
+878	Wakeup Scroll	Wakes light sleepers on this floor.
+879	Rice Ball Scroll	Turns one item into a Big Rice Ball.
+880	Return Scroll	Return to Valley Inn with your items.
 881	Unseal Scroll	Lets you choose a fused seal to erase.
 882	Monster Map Scroll	Shows the monsters on this floor.
 883	Item Map Scroll	Shows the items on this floor.
-884	Aura Fade Scroll	Removes monster auras.
-885	Introduction Letter	Carry it outside a pot for a chance to buy rare items in shops.
+884	Aura Fade Scroll	Suppresses auras on this floor.
+885	Introduction Letter	Carry outside pots for more shops. No boost if scribed.
 887	Strange Scroll	There's no telling what will happen.
 888	Sealing Staff	Seals a monster's special abilities.
 889	Blowback Staff	Sends a monster flying.
@@ -148,7 +148,7 @@ id	name	description
 921	Happy Bracer	Grants EXP as time passes.
 922	Clumsiness Bracer	Makes you drop items.
 923	Far-sight Bracer	Shows the locations of monsters and items.
-924	Clear Mind Bracer	Prevents confusion.
+924	Clear Mind Bracer	Blocks confusion, hypnosis and rage.
 925	ID Bracer	Identifies items as you pick them up.
 926	Grip Bracer	Prevents theft and keeps enemies from knocking off your gear.
 927	Satiety Bracer	Keeps you from getting hungry.
@@ -158,7 +158,7 @@ id	name	description
 931	Power Bracer	Raises your Power.
 932	Berserk Bracer	Doubles all damage.
 933	Sure Shot Bracer	Everything you throw hits its target.
-934	Misfire Bracer	Everything you throw misses.
+934	Misfire Bracer	Throws to and from you miss. Missed Bomb Arrows bypass Blast.
 935	Phantom Bracer	Lets you walk through walls and on water. You lose HP inside walls.
 936	Drainproof Bracer	Keeps your stats from dropping.
 937	Alert Bracer	Prevents sleep.
@@ -169,29 +169,29 @@ id	name	description
 942	Special Rice Ball	Satisfies a little hunger. You may gain a special ability.
 943	Grilled Rice Ball	Restores a little HP and Fullness. It never spoils.
 944	Holding Pot	Lets you put items in and take them out.
-945	Hiding Pot	Hide inside to escape the notice of monsters.
-946	Dividing Pot	Multiplies the items inside.
-947	Strengthening Pot	Items left inside grow stronger over time.
+945	Hiding Pot	Hide from monsters for 20 turns.
+946	Dividing Pot	Copies an item if two slots are free.
+947	Strengthening Pot	Boosts gear and staffs each new floor.
 948	ID Pot	Identifies items you put inside.
-949	Back Pot	Restores your condition.
+949	Back Pot	Restores HP and Power. Cures blindness.
 950	Storage Pot	Sends items to the warehouse at Valley Inn.
-951	Weakening Pot	Items left inside grow weaker over time.
-952	Hand Trap Pot	Once you reach inside, you can't pull your hand out.
-953	Bottomless Pot	Items you put inside disappear.
-954	Monster Pot	It's a monster!
-955	Transform Pot	Changes the items you put inside.
-956	Fusion Pot	Fuses swords, shields, staves, bracers and more. The order matters!
-957	Todo Pot	There's a Thief Todo inside.
-958	Gaibara Pot	Made by Gaibara the potter.
-959	Stupid-looking Pot	Made by Gaibara the potter.
-960	Unbreakable Pot	Made by Gaibara. It won't break when thrown at a wall.
-961	Stress Relief Pot	Made by Gaibara. It explodes when it hits a wall.
+951	Weakening Pot	Weakens gear and staffs each new floor.
+952	Hand Trap Pot	Can trap your hand for up to 100 turns.
+953	Bottomless Pot	Items placed inside vanish.
+954	Monster Pot	Push to summon monsters!
+955	Transform Pot	Turns one item into another.
+956	Fusion Pot	Fuses swords, shields, staffs, bracers and more. The order matters!
+957	Todo Pot	A Thief Todo steals the item ahead.
+958	Gaibara Pot	By Gaibara. Break it to get items back.
+959	Stupid-looking Pot	By Gaibara. Break it to get items back.
+960	Unbreakable Pot	Bounces off walls, then vanishes with its contents!
+961	Stress Relief Pot	Explodes against a wall. Stand back!
 962	Trap Pot	Creates a trap at your feet.
-963	Blessing Pot	Blesses items you put inside.
-964	Curse Pot	Curses items you put inside.
-965	Healing Pot	Restores your HP in exchange for an item. The item disappears.
-966	Water Pot	Holds water. Splash a sword-wielding monster to weaken its attacks.
-967	Surprise Pot	Break it to release items or monsters.
+963	Blessing Pot	Blesses items, even cursed ones.
+964	Curse Pot	Curses items, even blessed ones.
+965	Healing Pot	Consumes an item to heal you. Don't use at full HP!
+966	Water Pot	Water breaks traps. It weakens some monsters and helps others.
+967	Surprise Pot	Break it for items. Beware of monsters!
 968	New Item CC	In development.
 969	New Item CD	In development.
 970	New Item CE	In development.
@@ -202,7 +202,7 @@ id	name	description
 975	Chunsoft Sword	Forged by a certain group. Fight loyally for them and you may be rewarded.
 976	Orichalcum Club	A powerful club made of orichalcum.
 977	Amuteka Sword	A sword made with lost technology. It may have a special effect.
-978	Gitan Club	Spends 100 Gitan to deal more damage.
+978	Gitan Club	100 Gitan per hit adds 50% damage. Smaller amounts are wasted.
 979	Mamul Sword	Legend says the first Mamuls made this sword to grow stronger. None could wield it.
 980	Divine Shield	Plenty of seal slots, but no special powers of its own.
 981	Plain Shield	High defense, but few seal slots.

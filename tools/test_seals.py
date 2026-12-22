@@ -26,7 +26,9 @@ def replay(out, save, image, label, groups, unseal=False, equipped=False):
     item, table, _ = GEAR[label]
     if equipped:
         item = 15  # Hiken Kaburasutegi
-    folder = out / ("unseal" if unseal else "equipped" if equipped else label)
+    folder = out / ("equipped" if equipped else label)
+    if unseal:
+        folder = out / ("unseal" if label == "shield" else "unseal_" + label)
     code, _ = launch(en.DEVELOPMENT, save, folder, TESTS / "gameplay.lua",
                      FD2_PHASE="seals", FD2_PILOT="1", FD2_NAMES="1", FD2_GEAR=str(item),
                      FD2_GROUPS=b"".join(groups).hex(), FD2_UNSEAL=str(int(unseal)))
@@ -77,9 +79,10 @@ def main():
     require(seen == set(map(int, json.loads(en.items.SEALS.read_text(encoding="utf-8")))),
             "incomplete seal coverage")
     replay(route, save, image, "shield", [bytes([1, 6, 19, 29, 36, 40, 41, 42])], unseal=True)
+    replay(route, save, image, "sword", [bytes([28, 29, 30, 31, 32, 33, 34, 40])], unseal=True)
     replay(route, save, image, "sword", [bytes(range(1, 9))], equipped=True)
     check_visuals(route, TESTS / "seals.json")
-    print(f"PASS  {len(seen)} distinct effects and removal of the eighth shield seal")
+    print(f"PASS  {len(seen)} distinct effects and removal of the eighth sword and shield seals")
 
 
 if __name__ == "__main__":

@@ -3,7 +3,13 @@
 -- CPU hooks refer to FD2FSMB v2.48 NP, WRAM offsets are relative to $7E:0000.
 local out = assert(os.getenv("FD2_OUT")) .. "/"
 local phase = assert(os.getenv("FD2_PHASE"))
-local trade = phase == "alias" or phase == "alias_resume" or phase == "shop" or phase == "warehouse"
+local scenario = os.getenv("FD2_FUSION") or os.getenv("FD2_ABILITIES")
+                 or os.getenv("FD2_TRAPS") or os.getenv("FD2_JOKES")
+                 or os.getenv("FD2_RECORDS") or os.getenv("FD2_RESULTS")
+                 or os.getenv("FD2_KRON")
+local potRun = phase == "take_out" or phase == "storage" or phase == "send_pot" or phase == "keep_pot"
+local shopRun = phase == "shop" or phase == "shop_return"
+local trade = phase == "retrieve_pot" or phase == "alias" or phase == "alias_resume" or shopRun or phase == "warehouse"
 local english = os.getenv("FD2_PILOT") == "1"
 local extended = os.getenv("FD2_NAMES") == "1"
 local menu = os.getenv("FD2_MENU")
@@ -55,13 +61,13 @@ local inputs, shots = {}, {}
 local function press(start, key, duration)
   for i = start, start + (duration or 4) - 1 do inputs[i] = key end
 end
-local function shot(at, name, x, y, width, height)
-  shots[at] = {name, x, y, width, height}
+local function shot(at, name, x, y, width, height, scrollHeight)
+  shots[at] = {name, x, y, width, height, scrollHeight}
 end
 -- Use the native 256 x 239 buffer, including overscan. Isolate bright
 -- lettering inside each window from the scrolling or animated backdrop.
 local function capture(info)
-  local name, x, y, w, h = table.unpack(info)
+  local name, x, y, w, h, scrollHeight = table.unpack(info)
   log("screen", name)
   write(name .. ".png", emu.takeScreenshot())
   local screen = emu.getScreenBuffer()
@@ -88,7 +94,9 @@ local function capture(info)
       local p = screen[1 + row * 256 * scale * scale + col * scale]
       local r, g, b = (p >> 16) & 255, (p >> 8) & 255, p & 255
       local bright = math.min(r,g,b) >= 175
-      if name == "warehouse_sign" or name == "inn_sign" then
+      if name == "high_scores" or name == "ranks" or name == "score" then
+        mask[#mask+1] = math.max(r,g,b) < 96 and "1" or (r > 100 and g < 65 and b < 65) and "2" or "0"
+      elseif name == "warehouse_sign" or name == "inn_sign" then
         -- The curtain lettering uses off-white and grey-green ink.
         mask[#mask+1] = r >= 175 and "1" or r >= 100 and "2" or "0"
       elseif staff then
@@ -98,9 +106,9 @@ local function capture(info)
         -- Dark heading and outlines, gold lettering and the blue numeral.
         local ink = math.max(r,g,b) < 72
         mask[#mask+1] = ink and "1" or r > b+30 and "2" or b > g+60 and "3" or "0"
-      elseif (phase == "seals" or trade) and g >= 175 and b < 100 and r < 175 then
+      elseif (phase == "seals" or trade or scenario) and g >= 175 and b < 100 and r < 175 then
         mask[#mask + 1] = "3" -- green equipment and seal names
-      elseif (trade or name == "bestiary" or name == "guide" or phase == "book"
+      elseif (trade or scenario or name == "bestiary" or name == "guide" or phase == "book"
               or phase == "records" or phase == "markers")
              and math.min(r,g) >= 175 and b < 100 then
         mask[#mask + 1] = "2" -- yellow names
@@ -112,13 +120,14 @@ local function capture(info)
     end
   end
   local pixels = table.concat(mask)
-  if staff then
-    -- The displayed scroll can lag the CPU by a pixel. Align the first
-    -- full line within the one-pixel margins and keep the full width.
+  -- Keep every column while allowing the first row of scrolling text
+  -- to move within the capture window. Credits have one-pixel margins.
+  if staff then scrollHeight = h-2 end
+  if scrollHeight then
     local first = pixels:find("1")
-    if not first or first > 3*w then return fail("missing credit in " .. name) end
+    if not first or first > (h-scrollHeight+1)*w then return fail("missing text in " .. name) end
     local offset = ((first-1) // w) * w
-    pixels = pixels:sub(offset+1, offset+(h-2)*w)
+    pixels = pixels:sub(offset+1, offset+scrollHeight*w)
   end
   write(name .. ".mask", pixels)
 end
@@ -143,12 +152,126 @@ local function approachWarehouse()
   shot(2421,"inn_sign",216,79,16,16)
 end
 
+-- Exercise both the pot command and the actual courier handoff. The
+-- encounter setup below places the courier one square east on 8F.
+local function exercisePot(set)
+  local storage = phase == "storage"
+  local kind = storage and 186 or 180
+  local deliver = phase == "send_pot" or phase == "keep_pot"
+  hook(0xC30295,function()
+    if frame > 3410 and ram(0) == 116 then
+      set(0,kind)
+      set(1,4)
+      log("fixture",kind)
+    end
+  end)
+  emu.addEventCallback(function()
+    if stopped then return end
+    if frame == 3860 then
+      -- Move one generated, identified four-space pot to the second
+      -- bag slot. The first item is the normal starting Big Rice Ball.
+      if ram(0x9EDF+491) ~= 110 or ram(0x8B8C+110) ~= kind
+          or ram(0x894F) ~= 94 or ram(0x8B8C+94) ~= 175
+          or ram(0x8950) ~= 255 then return fail("unexpected pot floor") end
+      set(0x9EDF+491,128)
+      set(0x8950,110)
+      emu.write(0xB16800+kind,1,emu.memType.snesMemory)
+    elseif frame == 4720 and deliver then
+      -- The courier moved away during Put In. Bring him back beside
+      -- Shiren and update the collision map before the conversation.
+      local x,y = ram(0x85C8)+1,ram(0x85DC)
+      local slot = 6
+      local origin = 0x945F+ram(0x85B5+slot)+64*ram(0x85C9+slot)
+      local dest = 0x945F+x+64*y
+      if ram(0x85A1+slot) ~= 102 or ram(origin) ~= slot or ram(dest) ~= 128 then
+        return fail("unexpected courier move")
+      end
+      set(origin,128)
+      set(dest,slot)
+      set(0x85B5+slot,x)
+      set(0x85C9+slot,y)
+    elseif frame == 3980 or frame == 4335 or (phase == "take_out" and frame == 4970)
+        or (deliver and frame == 5740) then
+      -- Bag slots, free capacity and first nested item slot (255 empty).
+      log("pot",table.concat({ram(0x894F),ram(0x8950),ram(0x8C8C+110),ram(0x8E0C+110)}," "))
+    end
+    if storage and frame == 6000 then
+      local bytes = {}
+      for i=0,299*32-1 do bytes[i+1] = string.char(emu.read(i,emu.memType.snesVideoRam)) end
+      write("parchment.bin",table.concat(bytes))
+    end
+  end,emu.eventType.endFrame)
+  press(3900,"x")
+  press(3950,"a")
+  press(4000,"down")
+  press(4050,"a")
+  shot(4100,"actions",199,45,45,82)
+  press(4110,"down")
+  press(4170,"a")
+  shot(4230,"which",18,45,220,34)
+  press(4270,"a")
+  shot(4335,"put_in",15,177,225,35)
+  shot(4520,"remaining",33,45,150,18)
+  if phase == "take_out" then
+    press(4590,"a")
+    shot(4660,"inside",33,45,150,18)
+    press(4700,"a")
+    press(4780,"down")
+    press(4840,"down")
+    shot(4900,"take",199,45,45,82)
+    press(4910,"a")
+    shot(4970,"removed",15,177,225,35)
+    return 4980
+  end
+  press(4590,"b")
+  press(4660,"b")
+  press(4730,"right")
+  press(4810,"a")
+  press(4970,"a")
+  press(5130,"a")
+  if storage then
+    -- A nearby Debuta ends the run. Check black and red rank suffixes.
+    shot(6000,"high_scores",64,22,128,33)
+    shot(6001,"ranks",19,55,43,145)
+    return 6100
+  end
+  shot(4930,"greeting",16,145,224,63)
+  shot(5100,"select",16,45,220,18)
+  shot(5340,"offer",16,145,224,63)
+  press(5400,"a")
+  if phase == "keep_pot" then press(5500,"right") end
+  shot(5550,"warning",16,145,224,63)
+  shot(5551,"decision",155,40,84,18)
+  press(5590,"a")
+  shot(5740,"reply",16,145,224,63)
+  press(5770,"a")
+  shot(7400,"score",19,119,216,17)
+  return 7420
+end
+
 local last
 press(410, "start")
 press(510, "a")
 press(730, "a")
 press(850, "a")
-if phase == "opening" or phase == "unused" or phase == "prologue" or phase == "ending" then
+if phase == "wide" or phase == "kid_4_wide" then
+  -- Substitute 99-pixel display names in melee and Poison Arrow hits.
+  -- The actors, projectiles and damage calculations stay unchanged.
+  local start = phase == "wide" and 2000 or 1950
+  local names = phase == "wide" and {[451]=612, [508]=2891} or {[451]=2891}
+  hook(0xC4B999, function()
+    if frame < start then return end
+    local name = names[word(0)]
+    if name then
+      id = name
+      emu.write(0,name%256,emu.memType.snesWorkRam)
+      emu.write(1,name//256,emu.memType.snesWorkRam)
+    end
+  end)
+end
+if scenario then
+  last = dofile(scenario)(phase, press, shot, hook, ram, log, fail, function() return frame end)
+elseif phase == "opening" or phase == "unused" or phase == "prologue" or phase == "ending" then
   inputs = {}
   if phase == "opening" then
     shot(420,"copyright",0,63,256,100)
@@ -306,6 +429,43 @@ elseif phase == "new" then
   press(4230, "a")
   shot(4450, "suspended", 15, 182, 225, 28)
   last = 4460
+elseif phase == "retrieve_pot" or phase == "retrieve_rice" or phase == "no_delivery" then
+  -- Fresh process after defeat. No item, map, identification or save edits.
+  for _,t in ipairs({1000,1170,1340}) do press(t,"a") end
+  press(1800,"down",210)
+  press(2120,"down")
+  press(2160,"left",105)
+  press(2290,"up",24)
+  press(2360,"wait",66)
+  press(2470,"up",140)
+  press(2660,"left",36)
+  emu.addEventCallback(function()
+    if frame == 2450 or frame == 2760 then
+      local slot = ram(0x894F)
+      local item = slot == 255 and 255 or ram(0x8B8C+slot)
+      local ground = ram(0x9EDF+4*64+4)
+      log("collection",table.concat({ram(0xD5F9),ram(0x85C8),ram(0x85DC),
+          ground,slot,item,ram(0x8950)}," "))
+      if slot < 128 and item == 180 then
+        log("contents",ram(0x8C8C+slot).." "..ram(0x8E0C+slot))
+      end
+    end
+  end,emu.eventType.endFrame)
+  last = 2800
+  if phase ~= "no_delivery" then
+    shot(2760,"pickup",15,177,225,35)
+    press(2840,"x")
+    press(2930,"a")
+    shot(3040,"retrieved",33,45,150,18)
+    last = 3060
+    if phase == "retrieve_pot" then
+      press(3090,"a")
+      shot(3170,"actions",199,45,45,98)
+      press(3240,"a")
+      shot(3320,"empty",24,45,150,18)
+      last = 3340
+    end
+  end
 elseif phase == "alias" or phase == "alias_resume" then
   -- As with Blank Scrolls, the game generates the starting item again
   -- on resume. Supply only its type. Never write the name or ID flags.
@@ -402,7 +562,7 @@ elseif phase == "warehouse" then
     end
   end,emu.eventType.endFrame)
   last = 8740
-elseif phase == "shop" or phase == "signs" or phase == "mugura" or phase == "villagers" or phase == "tips"
+elseif potRun or shopRun or phase == "signs" or phase == "mugura" or phase == "villagers" or phase == "tips"
     or phase == "companions" or phase == "bamboo" or phase == "pekeji" or phase == "meals"
     or phase == "fusion" or phase == "pass" or phase == "pottery" or phase == "togeya"
     or phase == "boulder" or phase == "cave" or phase == "rescue" or phase == "courier" or phase == "residents"
@@ -432,7 +592,7 @@ elseif phase == "shop" or phase == "signs" or phase == "mugura" or phase == "vil
       press(t+100,"a")
     end
     last = 5680
-  elseif phase == "shop" or phase == "sun" or phase == "bamboo" or phase == "pass" or phase == "pottery" or phase == "togeya"
+  elseif potRun or shopRun or phase == "sun" or phase == "bamboo" or phase == "pass" or phase == "pottery" or phase == "togeya"
       or phase == "boulder" or phase == "cave" or phase == "rescue" or phase == "courier" then
     -- Follow the usual Valley Inn route to the exit.
     press(2040,"a")
@@ -447,9 +607,9 @@ elseif phase == "shop" or phase == "signs" or phase == "mugura" or phase == "vil
     press(3410,"a")
     -- Enter through the normal floor table and take the stairs into town.
     local floors = {bamboo=5, pass=7, pottery=13, togeya=13, boulder=7, cave=12, rescue=1, courier=1, sun=17}
-    local encounter = phase == "rescue" or phase == "courier"
+    local encounter = potRun or phase == "rescue" or phase == "courier"
     local late = encounter or phase == "boulder" or phase == "cave"
-    local route = phase == "shop" and "bamboo" or phase
+    local route = potRun and "courier" or shopRun and "bamboo" or phase
     local floor = floors[route]
     hook(0xC60AB1,function()
       if frame >= 3410 and ram(0xD5EE) == 10 and ram(0xD5EC) == 2 then
@@ -463,12 +623,12 @@ elseif phase == "shop" or phase == "signs" or phase == "mugura" or phase == "vil
         emu.write(0xD5FE,floor,emu.memType.snesWorkRam)
       end
     end)
+    local function set(addr, value)
+      emu.write(addr,value,emu.memType.snesWorkRam)
+    end
     if encounter then
       -- Force the native 8F encounter roll and place the NPC next to
       -- Shiren. The game registers the original square after spawning.
-      local function set(addr, value)
-        emu.write(addr,value,emu.memType.snesWorkRam)
-      end
       local actor = phase == "rescue" and 96 or 102
       if phase == "rescue" then
         hook(0xC163A6,function() set(0,0) end)
@@ -503,12 +663,14 @@ elseif phase == "shop" or phase == "signs" or phase == "mugura" or phase == "vil
           log("rescue",ram(0xD2A0).." "..ram(0xD31D))
         end
       end,emu.eventType.endFrame)
-      press(3900,"right")
-      press(3970,"a")
-      shot(4100,"greeting",16,145,224,63)
-      press(4130,"a")
-      press(4290,"a")
-      shot(4420,"answer",16,145,224,63)
+      if not potRun then
+        press(3900,"right")
+        press(3970,"a")
+        shot(4100,"greeting",16,145,224,63)
+        press(4130,"a")
+        press(4290,"a")
+        shot(4420,"answer",16,145,224,63)
+      end
     end
     local paths = {
       sun = {{7,11}},
@@ -603,6 +765,8 @@ elseif phase == "shop" or phase == "signs" or phase == "mugura" or phase == "vil
       press(5090,"a")
       shot(5240,"missing",16,145,224,63)
       last = 5290
+    elseif potRun then
+      last = exercisePot(set)
     elseif phase == "courier" then
       shot(4101,"send",158,39,86,35)
       shot(4260,"choose",16,39,220,20)
@@ -669,7 +833,7 @@ elseif phase == "shop" or phase == "signs" or phase == "mugura" or phase == "vil
       press(7010,"a")
       shot(7150,"pavilion",16,145,224,63)
       last = 7200
-      if phase == "shop" then
+      if shopRun then
         -- Continue after Pekeji. Take the Big Rice Ball, try paying
         -- without money, then buy it and sell a rice ball back.
         shots = {}
@@ -686,37 +850,57 @@ elseif phase == "shop" or phase == "signs" or phase == "mugura" or phase == "vil
         shot(8050,"bill",16,145,224,63)
         press(8080,"a")
         shot(8200,"short",16,145,224,63)
-        press(8230,"a")
-        shot(8350,"pay",159,39,77,19)
-        press(8380,"a")
-        shot(8500,"bought",16,145,224,63)
-        press(8540,"right")
-        press(8610,"x")
-        press(8680,"a")
-        shot(8740,"both",31,45,150,33)
-        press(8800,"a")
-        press(8900,"down")
-        press(8960,"down")
-        press(9020,"a")
-        shot(9110,"put",15,182,225,31)
-        press(9180,"left",35)
-        press(9320,"a")
-        shot(9460,"offer",16,145,224,63)
-        shot(9461,"sell",159,39,77,19)
-        press(9500,"a")
-        shot(9640,"proceeds",194,14,48,16)
-        local sample = {[8200]=true,[8500]=true,[9640]=true}
-        emu.addEventCallback(function()
-          if frame == 8220 then
-            -- Fund the retry only. The game sets the prices and balances.
-            emu.write(0x893F,232,emu.memType.snesWorkRam)
-            emu.write(0x8940,3,emu.memType.snesWorkRam)
-          elseif sample[frame] then
-            log("balance",word(0x893F) + 65536*ram(0x8941))
-            log("stock",ram(0x8E8C+120))
-          end
-        end,emu.eventType.endFrame)
-        last = 9680
+        if phase=="shop_return" then
+          -- Follow the customer's advice in 2284. Step inside the shop,
+          -- select the priced item and put it down without funding the bill.
+          shots = {}
+          press(8230,"b") press(8380,"right")
+          press(8500,"x") press(8620,"a") press(8840,"a")
+          press(8950,"down") press(9040,"down")
+          shot(9100,"unpaid",21,45,224,66)
+          press(9130,"a") shot(9250,"returned",15,182,225,31)
+          press(9360,"left",80) press(9620,"a")
+          shot(9760,"thanks",16,145,224,63)
+          emu.addEventCallback(function()
+            if frame==8200 or frame==9250 or frame==9780 then
+              log("goods",table.concat({ram(0x894F),ram(0x8950),ram(0x8E8C+120),
+                  ram(0x85C8),ram(0x85DC),word(0x893F)+65536*ram(0x8941)}," "))
+            end
+          end,emu.eventType.endFrame)
+          last=9910
+        else
+          press(8230,"a")
+          shot(8350,"pay",159,39,77,19)
+          press(8380,"a")
+          shot(8500,"bought",16,145,224,63)
+          press(8540,"right")
+          press(8610,"x")
+          press(8680,"a")
+          shot(8740,"both",31,45,150,33)
+          press(8800,"a")
+          press(8900,"down")
+          press(8960,"down")
+          press(9020,"a")
+          shot(9110,"put",15,182,225,31)
+          press(9180,"left",35)
+          press(9320,"a")
+          shot(9460,"offer",16,145,224,63)
+          shot(9461,"sell",159,39,77,19)
+          press(9500,"a")
+          shot(9640,"proceeds",194,14,48,16)
+          local sample = {[8200]=true,[8500]=true,[9640]=true}
+          emu.addEventCallback(function()
+            if frame == 8220 then
+              -- Fund the retry only. The game sets the prices and balances.
+              emu.write(0x893F,232,emu.memType.snesWorkRam)
+              emu.write(0x8940,3,emu.memType.snesWorkRam)
+            elseif sample[frame] then
+              log("balance",word(0x893F) + 65536*ram(0x8941))
+              log("stock",ram(0x8E8C+120))
+            end
+          end,emu.eventType.endFrame)
+          last = 9680
+        end
       end
     end
   else
@@ -729,13 +913,13 @@ elseif phase == "shop" or phase == "signs" or phase == "mugura" or phase == "vil
     local talks = {{2221,5}}
     if phase ~= "mugura" then
       local routes = {
-        tips = {{2236,3},{3166,2}},
+        tips = {{2236,3},{3166,2},{2284,3}},
         villagers = {{1679,4},{2123,13},{2227,8},{2124,8}},
         companions = {{1795,3},{2317,1},{1870,3},{2015,8},{1745,5},{2288,4},{1836,9}},
         meals = {{1917,1},{1928,3},{1949,4},{1952,4},{1985,4}},
         fusion = {{1721,5},{1788,2},{2163,12}},
         puzzle = {{2473,1}},
-        condor = {{2200,1},{1907,2},{1908,5}},
+        condor = {{2200,1},{1905,1},{1906,1},{1907,2},{1908,5}},
         residents = {{1884,3},{1885,3},{2189,5},{2208,4},{2252,3},{2275,2}},
         pekeji = {{1852,5},{1869,4},{1874,1},{1875,1}}
       }
@@ -844,20 +1028,37 @@ elseif phase == "resume" or phase == "defeat" then
         press(3290, "right")
         press(3340, "a")
         shot(3450, "combos", 17, 45, 218, 154)
-        press(3470, "right")
-        press(3510, "right")
-        press(3550, "right")
-        press(3600, "a")
-        shot(3750, "dungeon_info", 17, 45, 218, 154)
-        press(3770, "b")
-        press(3950, "x")
-        press(4030, "right")
-        press(4090, "down")
-        press(4150, "a")
-        press(4300, "down")
-        press(4400, "a")
-        shot(4550, "guide", 24, 46, 218, 161)
-        last = 4600
+        -- Open the normal Dungeon tab first, then exercise both sides
+        -- of the bank split and the following description.
+        local descriptions = {3946,3943,3944,3945}
+        local visits = 0
+        hook(0xC4B999,function()
+          if word(0) ~= 3946 then return end
+          visits = visits + 1
+          if visits > 1 and descriptions[visits] then
+            id = descriptions[visits]
+            emu.write(0,id & 255,emu.memType.snesWorkRam)
+          end
+        end)
+        for i,number in ipairs(descriptions) do
+          local name = i == 1 and "dungeon_info" or "dungeon_"..number
+          local t = 3470 + (i-1)*330
+          press(t, "right")
+          press(t+40, "right")
+          press(t+80, "right")
+          press(t+130, "a")
+          shot(t+280, name, 17, 45, 218, 154)
+        end
+        local close = 3440 + #descriptions*330
+        press(close, "b")
+        press(close+180, "x")
+        press(close+260, "right")
+        press(close+320, "down")
+        press(close+380, "a")
+        press(close+530, "down")
+        press(close+630, "a")
+        shot(close+780, "guide", 24, 46, 218, 161)
+        last = close+830
       elseif menu == "give_up" then
         press(2850, "up")
         press(2920, "right")
@@ -884,19 +1085,6 @@ elseif phase == "fight" or phase == "wide" or phase == "fallen" then
     shot(2420,"fell",15,177,225,31)
     last = 2500
   else
-    if phase == "wide" then
-      -- Only replace the two nested display names, leaving the actors
-      -- and mechanics of the fight intact. Both names are 99 pixels.
-      hook(0xC4B999, function()
-        if frame < 2000 then return end
-        local name = ({[451]=612, [508]=2891})[word(0)]
-        if name then
-          id = name -- trace the substituted lookup, too
-          emu.write(0,name%256,emu.memType.snesWorkRam)
-          emu.write(1,name//256,emu.memType.snesWorkRam)
-        end
-      end)
-    end
     press(1820,"wait",130)
     shot(1988,"received",15,177,225,31)
     press(2000,"a",200)
@@ -1245,7 +1433,7 @@ elseif phase == "seals" then
     shot(2700,"detail",15,46,225,161)
     last = 2730
   elseif unseal then
-    -- Pick up the scroll, read it on the shield, select the last seal,
+    -- Pick up the scroll, read it on the gear, select the last seal,
     -- then reopen Info. Only the game changes the item after frame 1600.
     press(1640,"up")
     press(1970,"x")

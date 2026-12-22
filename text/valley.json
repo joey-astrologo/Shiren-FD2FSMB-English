@@ -105,7 +105,7 @@
   "2274": "Girl: I made a wish!{next}I want to be a wanderer when I grow up.{clear}I'll travel all over the world!{next}I wish I could grow up faster...",
   "2275": "Woman: I've decided to set out on a journey.{next}Of course I made a wish. But if I just sit and wait, I may never see him again...",
   "2283": "{strvar:86}: ...",
-  "2284": "Customer: Count your Gitan before you shop.{next}They won't let you leave if you can't pay.{clear}Then all you can do is choose Suspend and go back to Valley Inn!",
+  "2284": "Customer: Count your Gitan before you shop.{next}They won't let you leave if you can't pay.{clear}Use Put to return unpaid goods to an empty spot inside the shop.",
   "2305": "{break}The old man starved to death...{line}You have a feeling he'll hold it against you...",
   "2306": "{break}The old man died from the poison in the Rice Ball...",
   "2307": "{break}{sound:8F00}{strvar:86} cast Purify!",

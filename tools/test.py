@@ -88,7 +88,8 @@ MENU_EVENTS = {
     ],
     "info": [
         ("text", 3399), ("lookup", 3968), ("text", 3400), ("lookup", 3415),
-        ("text", 3401), ("text", 3402), ("lookup", 3946), ("text", 3136),
+        ("text", 3401), ("text", 3402), ("lookup", 3946),
+        ("lookup", 3943), ("lookup", 3944), ("lookup", 3945), ("text", 3136),
         ("lookup", 764), ("text", 3137), ("lookup", 3141), ("lookup", 3155),
     ],
     "give_up": [("text", 3395), ("text", 3394)],

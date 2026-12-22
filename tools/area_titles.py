@@ -10,6 +10,11 @@ CARDS = {
     44: (3341, 0, 8), 45: (3342, 5, 8), 46: (3343, 0, 8),
     47: (3344, 5, 8), 48: (3345, 0, 8), 49: (3346, 2, 8),
     50: (3347, 0, 8), 51: (3348, 3, 7), 52: (3349, 0, 7),
+    64: (3351, 0, 7), 65: (3352, 0, 7), 66: (3353, 0, 7),
+    67: (3354, 0, 7), 68: (3355, 0, 8), 72: (3350, 0, 7),
+    73: (3376, 0, 8), 96: (3356, 0, 8), 97: (3357, 0, 8),
+    # Record 98 repeats the original scrambled symbol four times.
+    99: (3377, 0, 7), 100: (3378, 0, 8),
 }
 
 # English reference title, first pixel column, exclusive end. Keep whole
@@ -21,6 +26,8 @@ PARTS = {
     "Stream": (3, 94, 155), "Forest": (13, 63, 122), "Gold": (22, 2, 36),
     "Cliff": (10, 2, 44), "Land": (21, 2, 40), "Food": (27, 127, 162),
     "City": (22, 69, 106),
+    "Old": (2, 2, 27), "Inn": (1, 63, 91), "Scroll": (28, 143, 191),
+    "Shrine": (27, 2, 50), "Final": (26, 56, 98), "G": (22, 2, 12),
     "C": (10, 2, 12), "D": (19, 101, 110), "F": (6, 74, 83),
     "L": (21, 2, 10), "M": (3, 3, 13), "N": (8, 2, 11),
     "P": (25, 55, 65), "R": (2, 151, 161), "S": (3, 94, 105),
@@ -35,6 +42,9 @@ PARTS = {
 
 # Additional glyphs. Each number is one scanline, most significant pixel first.
 DRAWN = {
+    "b": (9, 3, [384]*5 + [444, 510, 487, 451, 387, 387, 387, 390, 462, 508, 440]),
+    "j": (6, 3, [3, 3, 0, 0, 0, 7, 7] + [3]*10 + [35, 54, 28]),
+    "w": (12, 8, [3075, 3075, 3171, 1638, 1638, 1782, 948, 924, 924, 792, 792]),
     "A": (10, 3, [48, 120, 120, 108, 108, 204, 198, 198, 390, 510, 511, 387, 771, 771, 771, 771]),
     "E": (9, 3, [255, 511, 384, 384, 384, 384, 384, 508, 508, 384, 384, 384, 384, 384, 511, 510]),
     "H": (9, 3, [387, 387, 387, 387, 387, 387, 387, 511, 511, 387, 387, 387, 387, 387, 387, 387]),
@@ -79,10 +89,14 @@ def pack(columns):
 
 def cards(reference, title_strips, records):
     font = lettering(reference, title_strips)
-    for title, (index, pad, gap) in CARDS.items():
+    # The builder switches pointer tables at record 64.
+    for title, (index, pad, gap) in sorted(CARDS.items()):
         name = records[str(index)].removesuffix("{end}")
-        first, last = name.split()
-        ink = columns(font, first) + [bytes(24)] * gap + columns(font, last)
+        ink = []
+        for word in name.split():
+            if ink:
+                ink.extend([bytes(24)] * gap)
+            ink.extend(columns(font, word))
         # Center the name together with the five columns for two digits
         # and a gap. The native renderer advances in 8-pixel steps.
         start = (256 + 40 - len(ink) - 2*pad + 8)//16

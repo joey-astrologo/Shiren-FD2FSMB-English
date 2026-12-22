@@ -34,7 +34,7 @@ ENTRANCES = {
     **{phase: [("text", str(i)) for i in ids] for phase, ids in CUES.items()},
 }
 # Also exercise dialogue across the first development text bank boundary.
-FIXTURES = {"condor": [2200, 1907, 1908]}
+FIXTURES = {"condor": [2200, 1905, 1906, 1907, 1908]}
 
 
 def movie(out, phase):

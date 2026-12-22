@@ -1,4 +1,4 @@
-; FD2FSMB v2.48. Both helpers are called locally with JSR. Assemble
+; FD2FSMB v2.48. These helpers are called locally with JSR. Assemble
 ; together, then install the two ranges in their respective CPU banks.
 .memorymap
   defaultslot 0
@@ -13,7 +13,7 @@
 .65816
 .bank 0 slot 0
 .org 0
-.dw bannerTens, bannerEnd, hudFloor, hudEnd
+.dw bannerTens, bannerEnd, hudFloor, hudEnd, titleCell
 
 ; CPU $C5:CCE8. A16 = tens, X16 = position after the units were drawn.
 ; A quotient of ten means Fei's puzzle 100. Draw 0 then 1 to the left.
@@ -32,6 +32,22 @@ bannerTens:
   lda.w #1
 drawDigit:
   jmp $cdb0
+
+; CPU $C5:CD0D. X16 is the record offset plus the current cell number.
+; A16 is the cell ID, already checked against the $F0 layout commands.
+; The caller saved X. Return the graphics pointer with the native flags.
+titleCell:
+  cpx.w #640
+  bcs extraTitles
+  asl a
+  tax
+  lda.l $4d1700,x
+  rts
+extraTitles:
+  asl a
+  tax
+  lda.l $5ee000,x
+  rts
 bannerEnd:
 
 ; CPU $80:E9AC. A8, X8, DBR = $7F. The ordinary floor field is two

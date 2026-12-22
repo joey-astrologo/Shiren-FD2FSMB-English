@@ -19,6 +19,7 @@ import name_patch
 import opening
 import staff
 import storefronts
+import scoreboard
 import reinsert_text as rt
 
 OUTPUT = tx.ROOT / "build/fd2fsmb-v2.48-english-pilot.sfc"
@@ -30,6 +31,7 @@ DUNGEON = tx.ROOT / "text/dungeon.json"
 # ExHiROM expansion banks map directly to these file offsets.
 TABLE = 0x5B0000
 TITLE_BANK = 0x5E0000
+EXTRA_TITLE_POINTERS = TITLE_BANK + 0xE000
 LIMIT = TITLE_BANK
 THRESHOLDS = TABLE + 0x2000
 START = THRESHOLDS + 16
@@ -232,13 +234,15 @@ def install_puzzle_number(image, patch):
         subprocess.run(["wla-65816", "-o", "floors.o", source], cwd=folder, check=True)
         subprocess.run(["wlalink", "link", "floors.bin"], cwd=folder, check=True)
         data = (folder / "floors.bin").read_bytes()
-    banner, end, hud, limit = struct.unpack_from("<4H", data)
+    banner, end, hud, limit, cell = struct.unpack_from("<5H", data)
     # CPU banks $C5 and $80 map to file banks 05 and 00 respectively.
     for bank, lo, hi in ((0x50000, banner, end), (0, hud, limit)):
         if not 0x8000 <= lo < hi <= 0xFFB0:
             raise ValueError("Invalid floor helper range")
         patch(image, bank+lo, b"\xff"*(hi-lo), data[lo-0x8000:hi-0x8000])
     patch(image, 0x5CCE8, bytes.fromhex("20 b0 cd"), struct.pack("<BH", 0x20, banner))
+    patch(image, 0x5CD0D, bytes.fromhex("0a aa bf 00 17 4d"),
+          struct.pack("<BH", 0x20, cell) + b"\xea"*3)
     patch(image, 0xE9AC, bytes.fromhex("20 48 ea"), struct.pack("<BH", 0x20, hud))
     # Numbered floors already initialize the leading column at $80:E247.
     # Clear it on unnumbered floors too, when returning to town.
@@ -257,22 +261,32 @@ def install_titles(image, reference, development=False):
         patch(image, 0x5CD20, bytes.fromhex("a9 dc 00"), bytes([0xA9, TITLE_BANK >> 16, 0]))
         for lo, hi in ((0, 0x2000), (0xF790, 0x10000)):
             patch(image, TITLE_BANK+lo, bytes(hi-lo), image[0x1C0000+lo:0x1C0000+hi])
-        for n in range(53):
+        # There are 128 ten-byte records, including gaps between groups.
+        for n in range(128):
             record = 0x4D5800 + n*10
+            illustrated = False
             for cell in image[record+1:record+10]:
                 if cell < 0xF0:
+                    illustrated = True
                     pos = tx.word(image, 0x4D1700 + 2*cell)
                     if not (0 < pos < 0x1F00 or pos >= 0xF790):
                         raise ValueError(f"Unmapped native title cell {cell}")
-        cursor, limit = TITLE_BANK+0x2000, TITLE_BANK+0xF790
+            if illustrated and n > 28 and n != 98 and n not in area_titles.CARDS:
+                raise ValueError(f"Missing translation for area title {n}")
+        cursor, limit = TITLE_BANK+0x2000, EXTRA_TITLE_POINTERS
+        # The Special rules card deliberately uses the original symbol.
+        # Copy its pointer before the first table is reused for English.
+        scrambled = image[0x4D17F4:0x4D17F6]  # cell $7A
+        patch(image, EXTRA_TITLE_POINTERS+2*0x7A, bytes(2), scrambled)
         # The renderer reads one byte per cell. F0-FF are layout codes.
         # Keep the first 28 records in their existing slots. Reclaim the
         # remaining Japanese slots when installing the hack-specific cards.
-        extra = {cell for n in area_titles.CARDS
+        extra = {cell for n in area_titles.CARDS if n < 64
                  for cell in image[0x4D5801+10*n:0x4D580A+10*n] if cell < 0xF0}
         reusable = iter(sorted(set(range(128)) - extra))
     blocks = {}
     used = set()
+    table = 0x4D1700
 
     def store_cell(cols, slot=None, *, share=False):
         nonlocal cursor
@@ -287,8 +301,8 @@ def install_titles(image, reference, development=False):
             raise ValueError("Area title cell table full")
         if cursor + len(block) > limit:
             raise ValueError("Area title tiles would overwrite live data")
-        pointer = 0x4D1700 + 2*slot
-        if slot >= 128 and tx.word(image, pointer):
+        pointer = table + 2*slot
+        if (slot >= 128 or table == EXTRA_TITLE_POINTERS) and tx.word(image, pointer):
             raise ValueError("Occupied title pointer")
         struct.pack_into("<H", image, pointer, cursor & 65535)
         patch(image, cursor, bytes(len(block)), block)
@@ -348,6 +362,11 @@ def install_titles(image, reference, development=False):
         reusable = iter(sorted(set(range(0xF0)) - used))
         records = json.loads(RECORDS.read_text(encoding="utf-8"))
         for title, start, strips in area_titles.cards(reference, title_strips, records):
+            if title >= 64 and table != EXTRA_TITLE_POINTERS:
+                table = EXTRA_TITLE_POINTERS
+                used = {0x7A}
+                blocks.clear()
+                reusable = iter(sorted(set(range(0xF0)) - used))
             cells = [store_cell(strips[j:j+3], share=True) for j in range(0, len(strips), 3)]
             record = bytes([start, *cells, *([0xFD]*(7-len(cells))), 0xF8, 0xF8])
             dest = 0x4D5800 + 10*title
@@ -438,7 +457,12 @@ def build(*, development=False):
         staff.install(image, reference, patch)
         install_clear_badge(image)
         storefronts.install(image)
+        scoreboard.install(image, reference, title_strips, patch)
         items.install_spells(image, patch)
+        # The development stat columns allow for Vanish's wide zero fields.
+        # Keep the pilot's original stats and arrow counter reproducible.
+        for key in ("366", "367", "368", "1185"):
+            del changes[key]
         widths = {char: image[SIZES+2*i] if i else 3 for i, char in LATIN.items()}
         for source in (MENUS, RECORDS, DUNGEON):
             for key, text in json.loads(source.read_text(encoding="utf-8")).items():

@@ -20,11 +20,11 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def play(out, label, phase, data, *, rom=en.DEVELOPMENT, custom=False):
+def play(out, label, phase, data, *, rom=en.DEVELOPMENT, custom=False, **settings):
     folder = out / label
     code, saved = launch(rom, data, folder, TESTS / "gameplay.lua", FD2_PHASE=phase,
                          FD2_PILOT="1", FD2_NAMES=str(int(rom == en.DEVELOPMENT)),
-                         FD2_CUSTOM=str(int(custom)))
+                         FD2_CUSTOM=str(int(custom)), **settings)
     trace = (folder / "trace.tsv").read_text().splitlines()
     require(not code and trace and trace[-1].endswith("\tdone\t"+phase),
             f"{label} Mesen exit {code}, last event {trace[-1:]}")
@@ -33,7 +33,12 @@ def play(out, label, phase, data, *, rom=en.DEVELOPMENT, custom=False):
 
 
 def scores(out, label, data, entries):
-    """Start a test-only ROM at the native sort entry with synthetic runs."""
+    return ranking_runs(out, label, data, [(board, score, name, 0, 0, 0, 0, 0, 0)
+                                           for board, score, name in entries])
+
+
+def ranking_runs(out, label, data, entries):
+    """Feed synthetic results through the native best-time and ranking routines."""
     with tempfile.TemporaryDirectory(dir=out) as tmp:
         folder = Path(tmp)
         (folder / "link").write_text("[objects]\nfixture.o\n")
@@ -42,8 +47,10 @@ def scores(out, label, data, entries):
         subprocess.run(["wlalink", "link", "fixture.bin"], cwd=folder, check=True)
         image = bytearray(en.DEVELOPMENT.read_bytes())
         code = (folder / "fixture.bin").read_bytes()
-        table = b"".join(struct.pack("<HH6s", board*801, score, name)
-                         for board, score, name in entries) + b"\xff\xff"
+        table = b"".join(struct.pack("<HI6sBBHBBBx", board*801, score, name, result,
+                                     dungeon, steps, sec, minute, hour)
+                         for board, score, name, result, dungeon, steps, hour, minute, sec
+                         in entries) + b"\xff\xff"
         require(len(table) <= 2048, "fixture table full")
         en.patch(image, 0x579000, bytes(len(code)), code)
         image[0x579800:0x579800+len(table)] = table
@@ -148,6 +155,11 @@ def journals(out):
 def visual_reference():
     # Reuse existing regions unless a name or screen differs from the pilot.
     baseline = json.loads((TESTS / "english-pilot.json").read_text())
+    # Both old and new journals resume in the development build. Its
+    # arrow quantity marker is visible on pickup and in the bag.
+    development = json.loads((TESTS / "english-dev.json").read_text())
+    for key in ("resume/pickup.png", "resume/bag.png"):
+        baseline[key] = development[key]
     expected = {}
     for label in ("custom", "pilot"):
         for key, value in baseline.items():

@@ -17,6 +17,9 @@ EVENTS = {
              ("text", 378), ("message", 1664), ("dialogue", 1659), ("text", 378),
              ("message", 1663), ("command", 1), ("message", 31), ("lookup", 939),
              ("dialogue", 1661), ("text", 378), ("message", 1663)],
+    "shop_return": [("area", 11), ("message", 28), ("lookup", 939),
+                    ("dialogue", 1659), ("message", 1664), ("command", 1),
+                    ("message", 31), ("lookup", 939), ("message", 1663)],
     "warehouse": [
         *[(kind, value) for response in (3162, 3163, 3164)
           for kind, value in [("dialogue", 2120), ("text", 2121), ("dialogue", 3158),
@@ -61,6 +64,10 @@ def verify(route):
         elif phase == "shop":
             require(values("balance") == ["0", "800", "850"], "incorrect shop balance")
             require(values("stock") == ["2", "0", "1"], "wrong ownership during transaction")
+        elif phase == "shop_return":
+            # First two bag slots, ownership of item 120, Shiren x/y and Gitan.
+            require(values("goods") == ["120 118 2 49 7 0", "118 255 2 50 7 0", "118 255 1 49 7 0"],
+                    "unpaid item was not returned to shop stock")
         else:
             # Points, first bag item (255 empty, 0 Club), player X and Y.
             require(values("warehouse") == [
@@ -84,6 +91,7 @@ if __name__ == "__main__":
     named = play(route, "alias", "alias", saved)
     play(route, "alias_resume", "alias_resume", named)
     play(route, "shop", "shop", BLANK)
+    play(route, "shop_return", "shop_return", BLANK)
     play(route, "warehouse", "warehouse", BLANK)
     curtains(route)
     verify(route)

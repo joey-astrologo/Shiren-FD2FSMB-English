@@ -209,8 +209,8 @@
   "2338": "{fn:02}The third apprentice gained confidence in identifying pots!",
   "2339": "{sound:7300}All the pots you carry were identified!",
   "2531": "But you couldn't pick it up.",
-  "2532": "I don't need rescuing!{next}Still, you came all this way. Here, take this.",
+  "2532": "I don't need rescuing!{next}Still, you came all this way. Take this.",
   "2533": "I see...",
   "2534": "{next}Oh, well. See you around.",
-  "2535": "{clear}Oh, really? I just found some rare meat myself.{next}Plenty to go around.{line}Here, {strvar:81}!{clear}{fn:80}{strvar:81} received{line}{strvar:00} meat!{sound:4F00}{clear}{fn:81}Naoki: I'll stay here a little longer.{clear}When you get back, give everyone at Gakeppuchi my best!"
+  "2535": "{clear}Oh, really?{line}I just found some rare meat myself.{next}Plenty to go around.{line}Here, {strvar:81}!{clear}{fn:80}{strvar:81} received{line}{strvar:00} meat!{sound:4F00}{clear}{fn:81}Naoki: I'll stay here a little longer.{clear}When you get back, give everyone at Gakeppuchi my best!"
 }

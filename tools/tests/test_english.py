@@ -8,8 +8,11 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import build_english as en
 import extract_text as tx
+import fusion_guide
 import reinsert_text as rt
-from test import verify_glyphs
+from test_clear_records import DUNGEONS
+from test_guest import GROUPS
+from test import SYMBOLS, verify_glyphs
 
 
 class EnglishPilot(unittest.TestCase):
@@ -101,6 +104,34 @@ class EnglishPilot(unittest.TestCase):
             entry = tx.decode(image, offsets[index], en.LIMIT, self.alphabet, extended=True)
             self.assertEqual(entry.text, expected + "{end}")
 
+    def test_clear_record_tables(self):
+        image, offsets, _, _ = en.build(development=True)
+        # Only change the second score read, dungeon selector and two
+        # timer branches. Preserve the pilot and the SRAM writer.
+        edits = {0x46226B, 0x49BE1C, *range(0x49BE2F, 0x49BE34), *range(0x49BE3C, 0x49BE41)}
+        for start, end in ((0x462100, 0x462537), (0x49BE00, 0x49BEE0)):
+            self.assertEqual(self.image[start:end], self.original[start:end])
+            self.assertEqual({p for p in range(start, end) if image[p] != self.original[p]},
+                             {p for p in edits if start <= p < end})
+        self.assertEqual(image[0x46226B], 0x54)
+        self.assertEqual(image[0x49BE1B:0x49BE1F], bytes.fromhex("af 2c d6 7e"))
+        for at in (0x49BE2F, 0x49BE3C):
+            self.assertEqual((image[at], at+2+image[at+1]), (0x90, 0x49BE66))
+            self.assertEqual((image[at+2], at+4+image[at+3]), (0xD0, 0x49BE4E))
+        # Valley Inn's index must agree with both the score table and
+        # the separate timer slot used when an adventure ends.
+        for i, dungeon in enumerate(DUNGEONS):
+            self.assertEqual(tx.word(image, 0x4621C0+2*i), dungeon)
+            self.assertEqual(tx.word(image, 0x4D6700+2*dungeon), 801*i)
+            self.assertEqual(image[0x49BEC0+dungeon], i)
+        # Dungeon IDs 17 and 18 share the Golden Room board and clock.
+        for dungeon in (17, 18):
+            self.assertEqual(tx.word(image, 0x4D6700+2*dungeon), 801*8)
+            self.assertEqual(image[0x49BEC0+dungeon], 8)
+        labels = tx.decode(image, offsets[3171], en.LIMIT, self.alphabet, extended=True).text
+        self.assertEqual(len(labels.split("{line}")), len(DUNGEONS))
+        self.assertIn("10K Road", labels.split("{line}")[6])
+
     def test_inventory_build(self):
         image, offsets, _, _ = en.build(development=True)
 
@@ -186,6 +217,26 @@ class EnglishPilot(unittest.TestCase):
                            (0x33C56, 0x33C82), (0x495CD, 0x49602)):
             self.assertEqual(image[start:end], self.original[start:end])
 
+    def test_fusion_guide(self):
+        image, _, _, _ = en.build(development=True)
+        for start, count in zip(fusion_guide.TABLES, (31, 18, 129), strict=True):
+            self.assertEqual(image[start:start+0x500], self.original[start:start+0x500])
+            rows = list(fusion_guide.recipes(image, start))
+            self.assertEqual(len(rows), count)
+            self.assertEqual(len(set(rows)), count)
+        guide = fusion_guide.render(image)
+        self.assertEqual(guide, fusion_guide.GUIDE.read_text(encoding="utf-8"))
+        for row in ("| Medical Herb | Life Herb **(blessed)** | Revival Herb |",
+                    "| Gather Scroll **(cursed)** | Rewind Scroll **(cursed)** | Genocide Scroll |",
+                    "| Haven Scroll **(cursed)** | Forgetful Herb **(blessed)** | Blank Scroll |",
+                    "| Scroll | Forgetful Herb **(blessed)** | Rewind Scroll |",
+                    "| Bracer | Sleep Herb | Alert | Prevents sleep. |",
+                    "| Bracer | Trap Scroll **(blessed)** | Trapper | Improves trap handling. |",
+                    "| Item Map Scroll | Monster Map Scroll | Light Scroll |",
+                    "| Staff | Poison Herb | Slow Staff |",
+                    "| Sword | Tunnel Staff | Dig | Digs walls but may break. |"):
+            self.assertIn(row, guide.splitlines())
+
     def test_seal_rows(self):
         seals = en.json.loads(en.items.SEALS.read_text(encoding="utf-8"))
         image, offsets, _, _ = en.build(development=True)
@@ -212,6 +263,275 @@ class EnglishPilot(unittest.TestCase):
         for index in (2946, 2971):
             entry = tx.decode(image, offsets[index], en.LIMIT, self.alphabet, extended=True)
             self.assertEqual(entry.text, self.entry(index).text)
+
+    def test_dragon_shield(self):
+        image, offsets, _, _ = en.build(development=True)
+
+        def text(i):
+            return tx.decode(image, offsets[i], en.LIMIT, self.alphabet, extended=True).text
+
+        # Resolve both effects from the shield table, including Return in
+        # its separate block. The counter message must leave line two free.
+        self.assertEqual(text(tx.word(image, 0x4B0080 + 2*5)),
+                         "[Scales] Weakens dragon fire. Stacks.{end}")
+        self.assertEqual(text(tx.word(image, 0x4B0080 + 2*42)),
+                         "[Return] Fire and blasts hurt foes too.{end}")
+        self.assertEqual(text(1386).replace("{line}", " "),
+                         "Halves dragon fire and weakens Flame Priest hits.{end}")
+        self.assertEqual(text(3130), "Your shield hit {strvar:86} back!{line}{end}")
+        for start, end in ((0x4EABC0, 0x4EABF0), (0x4EE160, 0x4EE16A),
+                           (0x4F4900, 0x4F494D), (0x47DA00, 0x47DB00)):
+            self.assertEqual(image[start:end], self.original[start:end])
+
+    def test_mine_nabari_shield(self):
+        image, offsets, _, _ = en.build(development=True)
+
+        def text(i):
+            return tx.decode(image, offsets[i], en.LIMIT, self.alphabet, extended=True).text
+
+        self.assertEqual(text(tx.word(image, 0x4B0080 + 2*10)),
+                         "[Blast] Reduces blast damage. Stacks.{end}")
+        self.assertEqual(text(1394).replace("{line}", " "),
+                         "Halves blast damage. Equip a Katana to cut it further.{end}")
+        # Katana and Mine Nabari Shield, resonance bit, damage divisors.
+        self.assertEqual(image[0x4DA00C:0x4DA00F], bytes([3, 35, 255]))
+        self.assertEqual(image[0x4DA20C] & 1, 1)
+        self.assertEqual(list(image[0x4EE2A1:0x4EE2A4]), [32, 128, 255])
+        for start, end in ((0x21F85, 0x21F9D), (0x47DAD0, 0x47DAF0),
+                           (0x4F4840, 0x4F4900), (0x4F50B0, 0x4F50E0)):
+            self.assertEqual(image[start:end], self.original[start:end])
+
+    def test_bandit_arrows(self):
+        image, offsets, _, _ = en.build(development=True)
+
+        def text(i):
+            return tx.decode(image, offsets[i], en.LIMIT, self.alphabet, extended=True).text
+
+        self.assertEqual(self.entry(1185).text, " {end}")
+        self.assertEqual(text(1185), "x {end}")
+        self.assertIn("miss or hit a wall", text(1378).replace("{line}", " "))
+        self.assertIn("Missed Bomb Arrows bypass Blast", text(1529).replace("{line}", " "))
+        self.assertEqual(text(187), "{strvar:80} guarded Power!{line}{end}")
+        # Keep the shield name and protection on the same line after a
+        # damage message, including on a shield with a fused seal.
+        widths = {c: image[en.SIZES+2*i] if i else 3 for i, c in en.LATIN.items()}
+        for i in (*range(786, 804), *range(980, 986)):
+            line = text(i).removesuffix("{end}") + "+99 guarded Power!"
+            self.assertLessEqual(sum(widths[c] for c in line), 224, i)
+        # Keep the original projectile tables and both explosion paths.
+        self.assertEqual(list(image[0x4EC6F4:0x4EC700]),
+                         [16, 16, 17, 18, 17, 17, 19, 20, 19, 19, 20, 20])
+        for start, end in ((0x4BB6E, 0x4BB95), (0x478300, 0x478430),
+                           (0x4EC600, 0x4EC700), (0x4F5080, 0x4F5110)):
+            self.assertEqual(image[start:end], self.original[start:end])
+
+    def test_debuta_defenses(self):
+        image, offsets, _, _ = en.build(development=True)
+
+        def text(i):
+            return tx.decode(image, offsets[i], en.LIMIT, self.alphabet, extended=True).text
+
+        self.assertEqual(text(tx.word(image, 0x4B0080 + 2*6)),
+                         "[Counter] Hits back in melee. Stacks.{end}")
+        self.assertEqual(text(tx.word(image, 0x4B0080 + 2*19)),
+                         "[Gitan] 100G cuts damage. Less is lost.{end}")
+        self.assertIn("adjacent foes", text(1388))
+        self.assertIn("25%. If you have less, it's wasted.", text(1398).replace("{line}", " "))
+        self.assertEqual(text(2421), "Dodged {strvar:86}'s attack!{sound:4400}{line}{end}")
+        self.assertEqual(text(2511), "Countered {strvar:86}!{line}{end}")
+        # Preserve throw rates, ranges, rock accuracy, Counter divisors
+        # and the two paths through the 24-bit Gitan payment routine.
+        self.assertEqual(image[0x4EA881:0x4EA885], bytes([96, 64, 64, 64]))
+        self.assertEqual(image[0x4EA889:0x4EA88D], bytes([2, 4, 6, 8]))
+        self.assertEqual(image[0x4EE1C1:0x4EE1C5], bytes([48, 20, 11, 8]))
+        for start, end in ((0x26AD9, 0x26B27), (0x21DBD, 0x21E60), (0x229C8, 0x22A20),
+                           (0x4E4680, 0x4E46C0), (0x4F4780, 0x4F47F4), (0x4A4680, 0x4A4700)):
+            self.assertEqual(image[start:end], self.original[start:end])
+
+    def test_gitan_club_and_toss(self):
+        image, offsets, _, _ = en.build(development=True)
+
+        def text(i):
+            return tx.decode(image, offsets[i], en.LIMIT, self.alphabet, extended=True).text
+
+        self.assertEqual(text(1573).replace("{line}", " "),
+                         "100 Gitan per hit adds 50% damage. Smaller amounts are wasted.{end}")
+        self.assertEqual(text(tx.word(image, 0x4B0000 + 2*35)),
+                         "[Gitan] 100G adds 50%. Less is wasted.{end}")
+        self.assertEqual(text(tx.word(image, 0x4B0000 + 2*24)),
+                         "[Toss] +50% vs some throwers. Stacks.{end}")
+        # Each column holds the matching seal IDs for one monster family.
+        # The author's list also mentions Bandits ($38), absent in v2.48.
+        matches = image[0x4BE000:0x4BEF00]
+        self.assertEqual([f for f in range(256) if 24 in matches[f::256]],
+                         [4, 6, 17, 34, 46, 209])
+        self.assertEqual(image[0x4E6230:0x4E6239], bytes([0, 2, 8, 16, 32, 32, 32, 32, 32]))
+        for start, end in ((0x47F170, 0x47F188), (0x4BE000, 0x4BEF00),
+                           (0x4E6000, 0x4E6240), (0x4E6880, 0x4E68F3)):
+            self.assertEqual(image[start:end], self.original[start:end])
+        guide = fusion_guide.render(image)
+        for bracer in ("Misfire", "Piercing"):
+            self.assertIn(f"| Sword | {bracer} Bracer | Toss | +50% vs some throwers. Stacks. |", guide)
+
+    def test_combined_weapon_seals(self):
+        from test_weapons import WEAKNESSES
+
+        image, _, _, _ = en.build(development=True)
+        matches = fusion_guide.weapon_weaknesses(image)
+        self.assertEqual({f: s for f, s in matches.items() if len(s) > 1}, WEAKNESSES)
+        self.assertEqual(matches[0xCC], (3, 19, 20))
+        self.assertEqual(matches[0xD8], (3,))
+        guide = fusion_guide.render(image)
+        for row in ("| Monster Daikon | Ghost, Toss, Plant |",
+                    "| Old Man Tank | Bomb, Iron, Toss |",
+                    "| Pumkorepkin | Ghost, Air, Iron, Plant |",
+                    "| Bomb Urchin | Eye, Bomb, Aqua |",
+                    "| Sword | Weed | Plant | Strong against plants. |"):
+            self.assertIn(row, guide)
+
+    def test_sleep_and_daze_on_swords(self):
+        from test_weapon_status import LIMITS
+
+        image, offsets, _, _ = en.build(development=True)
+        # Keep the chance tests, Dotanuki bonuses and effect handlers intact.
+        for start, end in ((0x23FFF, 0x2401C), (0x24080, 0x24099),
+                           (0x47DB00, 0x47DB37), (0x47ED00, 0x47ED3C),
+                           (0x4A7180, 0x4A71EF), (0x4ED300, 0x4ED36C)):
+            self.assertEqual(image[start:end], self.original[start:end])
+        for seal, pos, herb, label in ((28, 0x4ED320, "Sleep Herb", "[Sleep] May put foes to sleep."),
+                                       (29, 0x4ED360, "Confusion Herb", "[Daze] May confuse foes.")):
+            self.assertEqual(image[pos:pos+len(LIMITS)], bytes(LIMITS))
+            text_id = tx.word(image, 0x4B0000 + 2*seal)
+            text = tx.decode(image, offsets[text_id], en.LIMIT, self.alphabet, extended=True).text
+            self.assertEqual(text, label + "{end}")
+            name, effect = label[1:].split("] ")
+            self.assertIn(f"| Sword | {herb} | {name} | {effect} |", fusion_guide.render(image))
+        self.assertEqual(fusion_guide.status_rates(image),
+                         ["6.25%", "12.5%", "25%", "37.5%", "50%", "75%", "100%", "100%"])
+
+    def test_sleep_and_daze_on_shields(self):
+        from test_shield_status import LIMITS
+
+        image, offsets, _, _ = en.build(development=True)
+        for start, end in ((0x4F4A00, 0x4F4B70), (0x4EE480, 0x4EE4E9),
+                           (0x47EE00, 0x47EE40)):
+            self.assertEqual(image[start:end], self.original[start:end])
+        guide = fusion_guide.render(image)
+        for seal, pos, herb, label in ((23, 0x4EE4A0, "Sleep Herb", "[Sleep] May put foes to sleep."),
+                                       (24, 0x4EE4E0, "Confusion Herb", "[Daze] May confuse foes.")):
+            self.assertEqual(image[pos:pos+len(LIMITS)], bytes(LIMITS))
+            text_id = tx.word(image, 0x4B0080 + 2*seal)
+            text = tx.decode(image, offsets[text_id], en.LIMIT, self.alphabet, extended=True).text
+            self.assertEqual(text, label + "{end}")
+            name, effect = label[1:].split("] ")
+            self.assertIn(f"| Shield | {herb} | {name} | {effect} |", guide)
+
+    def test_blind_and_mirage_on_swords(self):
+        from test_weapon_status import VISION_LIMITS
+
+        image, offsets, _, _ = en.build(development=True)
+        for start, end in ((0x24073, 0x24080), (0x240A7, 0x240BC),
+                           (0x47ED40, 0x47ED7C), (0x4A7200, 0x4A726F),
+                           (0x4E9C00, 0x4E9C0F), (0x4ED380, 0x4ED3E9)):
+            self.assertEqual(image[start:end], self.original[start:end])
+        guide = fusion_guide.render(image)
+        for seal, pos, herb, label in ((30, 0x4ED3A0, "Blindness Herb", "[Blind] May blind foes."),
+                                       (31, 0x4ED3E0, "Delusion Herb", "[Mirage] May cause illusions.")):
+            self.assertEqual(image[pos:pos+len(VISION_LIMITS)], bytes(VISION_LIMITS))
+            text_id = tx.word(image, 0x4B0000 + 2*seal)
+            text = tx.decode(image, offsets[text_id], en.LIMIT, self.alphabet, extended=True).text
+            self.assertEqual(text, label + "{end}")
+            name, effect = label[1:].split("] ")
+            self.assertIn(f"| Sword | {herb} | {name} | {effect} |", guide)
+        self.assertEqual(fusion_guide.vision_rates(image),
+                         ["9.375%", "18.75%", "31.25%", "50%", "75%", "100%", "100%", "100%"])
+
+    def test_blind_and_mirage_on_shields(self):
+        from test_shield_status import VISION_LIMITS
+
+        image, offsets, _, _ = en.build(development=True)
+        for start, end in ((0x4F4A00, 0x4F4A40), (0x4F4B80, 0x4F4BEF),
+                           (0x4EE500, 0x4EE569), (0x47EE40, 0x47EE80)):
+            self.assertEqual(image[start:end], self.original[start:end])
+        guide = fusion_guide.render(image)
+        for seal, pos, herb, label in ((25, 0x4EE520, "Blindness Herb", "[Blind] May blind foes."),
+                                       (26, 0x4EE560, "Delusion Herb", "[Mirage] May cause illusions.")):
+            self.assertEqual(image[pos:pos+len(VISION_LIMITS)], bytes(VISION_LIMITS))
+            text_id = tx.word(image, 0x4B0080 + 2*seal)
+            self.assertEqual(text_id, tx.word(image, 0x4B0000 + 2*(seal+5)))
+            text = tx.decode(image, offsets[text_id], en.LIMIT, self.alphabet, extended=True).text
+            self.assertEqual(text, label + "{end}")
+            name, effect = label[1:].split("] ")
+            self.assertIn(f"| Shield | {herb} | {name} | {effect} |", guide)
+
+    def test_seal_and_slow_on_swords(self):
+        from test_seal_slow import SEAL, SLOW
+
+        image, offsets, _, _ = en.build(development=True)
+        for start, end in ((0x240D6, 0x240EE), (0x2835D, 0x283AC),
+                           (0x47DB40, 0x47DB57), (0x47ED80, 0x47EDBC),
+                           (0x4A7280, 0x4A732D), (0x4A8800, 0x4A8817),
+                           (0x4E9C60, 0x4E9C6D), (0x4ED440, 0x4ED4A9)):
+            self.assertEqual(image[start:end], self.original[start:end])
+        self.assertEqual(image[0x4ED460:0x4ED460+len(SEAL)], bytes(SEAL))
+        self.assertEqual(image[0x4ED4A0:0x4ED4A0+len(SLOW)], bytes(SLOW))
+        guide = fusion_guide.render(image)
+        for seal, donors, label in ((33, ("Sealing Staff",), "[Seal] May seal foes."),
+                                    (34, ("Poison Herb", "Slow Staff"), "[Slow] May slow foes.")):
+            text_id = tx.word(image, 0x4B0000 + 2*seal)
+            text = tx.decode(image, offsets[text_id], en.LIMIT, self.alphabet, extended=True).text
+            self.assertEqual(text, label + "{end}")
+            name, effect = label[1:].split("] ")
+            for donor in donors:
+                self.assertIn(f"| Sword | {donor} | {name} | {effect} |", guide)
+        rates = fusion_guide.seal_slow_rates(image)
+        self.assertEqual(rates[3], ("50%", "37.5%"))
+        self.assertEqual(rates[5], ("100%", "75%"))
+
+    def test_seal_and_slow_on_shields(self):
+        from test_shield_status import CUTOFFS
+
+        image, offsets, _, _ = en.build(development=True)
+        for start, end in ((0x4F4A00, 0x4F4A48), (0x4F4C40, 0x4F4CAD),
+                           (0x4EE5C0, 0x4EE629), (0x47EE80, 0x47EEC0)):
+            self.assertEqual(image[start:end], self.original[start:end])
+        self.assertEqual(image[0x4EE5E0:0x4EE5E9], bytes(CUTOFFS["E"]))
+        self.assertEqual(image[0x4EE620:0x4EE629], bytes(CUTOFFS["L"]))
+        guide = fusion_guide.render(image)
+        for seal, donors, label in ((28, ("Sealing Staff",), "[Seal] May seal foes."),
+                                    (29, ("Poison Herb", "Slow Staff"), "[Slow] May slow foes.")):
+            text_id = tx.word(image, 0x4B0080 + 2*seal)
+            self.assertEqual(text_id, tx.word(image, 0x4B0000 + 2*(seal+5)))
+            text = tx.decode(image, offsets[text_id], en.LIMIT, self.alphabet, extended=True).text
+            self.assertEqual(text, label + "{end}")
+            name, effect = label[1:].split("] ")
+            for donor in donors:
+                self.assertIn(f"| Shield | {donor} | {name} | {effect} |", guide)
+        rates = fusion_guide.shield_seal_slow_rates(image)
+        self.assertEqual(rates[0], ("6.25%", "9.375%"))
+        self.assertEqual(rates[3], ("37.5%", "50%"))
+        self.assertEqual(rates, [(slow, seal) for seal, slow in fusion_guide.seal_slow_rates(image)])
+
+    def test_hex_on_swords_and_shields(self):
+        from test_hex import CODES, LIMITS
+
+        image, offsets, _, _ = en.build(development=True)
+        # Preserve the six conditional rolls, Hex detection, slot counting
+        # and the part of Seal that clears the target's confusion.
+        for start, end in ((0x47ED00, 0x47EEC0), (0x47E000, 0x47E020),
+                           (0x4ED640, 0x4ED660), (0x4EE780, 0x4EE7A0),
+                           (0x4F2F00, 0x4F2FE0), (0x4A8800, 0x4A8817)):
+            self.assertEqual(image[start:end], self.original[start:end])
+        for gear, table in (("sword", 0x4B0000), ("shield", 0x4B0080)):
+            self.assertEqual([tx.word(image, table+2*n) for n in CODES[gear]],
+                             [2981, 2982, 2983, 2984, 2987, 2986, 2962])
+        text = tx.decode(image, offsets[2962], en.LIMIT, self.alphabet, extended=True).text
+        self.assertEqual(text, "[Hex] May cause multiple ailments.{end}")
+        self.assertEqual(fusion_guide.hex_rates(image),
+                         list(zip(LIMITS["sword"], LIMITS["shield"], strict=True)))
+        guide = fusion_guide.render(image)
+        for row in ("| Slow | 2/64 | 3/64 |", "| Seal | 3/64 | 2/64 |"):
+            self.assertIn(row, guide.splitlines())
 
     def test_bestiary_and_records(self):
         image, offsets, _, _ = en.build(development=True)
@@ -249,6 +569,22 @@ class EnglishPilot(unittest.TestCase):
             letters = re.sub(r"\{fn:....\}", "", text)
             self.assertEqual(pad + sum(widths[c] for c in letters), advance, i)
 
+    def test_arrow_messages(self):
+        image, offsets, _, _ = en.build(development=True)
+
+        def text(i):
+            return tx.decode(image, offsets[i], en.LIMIT, self.alphabet, extended=True).text
+
+        # Preserve shot selection, accuracy and the two hit-message callers.
+        for start, end in ((0x26A94, 0x26C39), (0x2286F, 0x228D3), (0x33396, 0x33612)):
+            self.assertEqual(image[start:end], self.original[start:end])
+        self.assertEqual([i for i in range(224) if image[0x341D5+i] == 4], list(range(16, 22)))
+        self.assertEqual(text(190), "{strvar:80} hit {strvar:86}!{line}{end}")
+        self.assertEqual(text(20), "{strvar:80}{line}hit {strvar:86}.{line}{end}")
+        self.assertEqual(text(1375), text(1376))
+        self.assertIn("recover missed shots", text(1375))
+        self.assertIn("Pierce foes and vanish", text(1377))
+
     def test_dungeon_messages(self):
         image, offsets, _, _ = en.build(development=True)
         widths = {c: image[en.SIZES+2*i] if i else 3 for i, c in en.LATIN.items()}
@@ -265,10 +601,26 @@ class EnglishPilot(unittest.TestCase):
         self.assertIn("{strvar:87}", text(61))
         self.assertIn("Took", text(8))
         self.assertIn("Dealt", text(9))
+        # The Hermit's spell and its countdown share a name. Keep the
+        # colon aligned with Confused on the Status tab.
+        self.assertEqual(text(48), "{strvar:86} cast a{line}life-sapping spell!{line}{end}")
+        self.assertEqual(text(4007), "Sapped{fn:000E}:{event:E6FF}{end}")
+        self.assertEqual(sum(widths[c] for c in "Sapped") + 14,
+                         sum(widths[c] for c in "Confused"))
+        # Echo can blind the caster, and one reflected cast can drain
+        # either one or three levels. Both messages have shared callers.
+        self.assertEqual(text(153), "Blinded!{sound:A200}{line}{end}")
+        self.assertEqual(text(302), "{sound:9E00}{strvar:86} leveled down!{line}{end}")
+        self.assertEqual(image[0x34C00:0x34C40], self.original[0x34C00:0x34C40])
         for i in range(364):
             self.assertTrue(re.sub(r"\{[^}]+\}", "", text(i)).isascii(), i)
         for i in (2, 183, 296, 303):
             self.assertEqual(text(i), self.entry(i).text)
+        # Class 4 hits use the bare arrow name. The replay also checks
+        # that ID 1185 (stack count) only appears in the item menus.
+        arrow_width = max(sum(widths[c] for c in text(n).removesuffix("{end}"))
+                          for n in range(780, 786))
+        self.assertEqual(arrow_width, sum(widths[c] for c in "Poison Arrows"))
         for key, value in en.json.loads(en.DUNGEON.read_text()).items():
             i = int(key)
             self.assertEqual(text(i), value)
@@ -284,7 +636,10 @@ class EnglishPilot(unittest.TestCase):
                 # Decorated equipment and arbitrary events need live checks.
                 size = sum(widths[c] for c in static)
                 for arg in re.findall(r"\{strvar:(..)\}", line):
-                    size += 99 if arg in ("86", "87") else 128
+                    if i == 190 and arg == "80":
+                        size += arrow_width
+                    else:
+                        size += 99 if arg in ("86", "87") else 128
                 if i in (253, 2418, 2419, 2529):
                     size += 87 * line.count("{event:FEFF}")
                 self.assertLessEqual(size, 224, i)
@@ -338,17 +693,47 @@ class EnglishPilot(unittest.TestCase):
             self.assertEqual(line, prefix + ("Break trap" if row == 5 else "{event:FBFF}"))
         self.assertLessEqual(4 + 120 + width("Break trap"), 8*image[pos+6])
 
+        # Both Fullness prompts use the same single-column Monster menu.
+        choices = text(2754).removesuffix("{end}").split("{line}")
+        for pos, prompt in ((0x4BFBF6, 2753), (0x4BFC03, 2755)):
+            self.assertEqual((tx.word(image, pos), tx.word(image, pos+2)), (prompt, 2754))
+            self.assertEqual(tuple(image[pos+8:pos+11]), (1, len(choices), 48))
+            for label in choices:
+                self.assertLessEqual(width(label), image[pos+10])
+
     def test_development_script(self):
         image, offsets, _, _ = en.build(development=True)
+        # Use the same font slots as the live Mesen guard. Decoding only
+        # through this subset also checks icon indices hidden by markup.
+        alphabet = {index: self.alphabet[index] for index in en.LATIN.keys() | SYMBOLS}
         for i, addr in enumerate(offsets):
             if 1202 <= i <= 1235:  # Unused original spell table, separately checked.
                 continue
-            text = tx.decode(image, addr, en.LIMIT, self.alphabet, extended=True).text
-            # Icon labels are metadata. The only non-ASCII literals left
-            # are fixed-width digits, spaces and the circle/cross symbols.
+            text = tx.decode(image, addr, en.LIMIT, alphabet, extended=True).text
             visible = re.sub(r"\{[^}]+\}", "", text)
-            self.assertNotRegex(visible, r"[^ -~　０-９○×]", i)
+            if i in (414, 417, 3409, 3410):
+                self.assertEqual(text, self.entry(i).text, i)
+            else:
+                self.assertTrue(visible.replace("　", "").isascii(), i)
+            if "{icon:046A:" in text:
+                self.assertIn(i, (3243, 3358))
+                self.assertEqual(text.count("{icon:046A:"), 4)
             self.assertNotIn("{glyph:", text, i)
+
+    def test_player_instructions(self):
+        image, offsets, _, _ = en.build(development=True)
+
+        def words(i):
+            text = tx.decode(image, offsets[i], en.LIMIT, self.alphabet, extended=True).text
+            return text.replace("{line}", " ")
+
+        self.assertIn("joke", words(822+595))
+        self.assertIn("No boost if scribed.", words(885+595))
+        self.assertIn("Use Put to return unpaid goods", words(2284))
+        self.assertNotIn("Suspend", words(2284))
+        # In Fei's puzzles Suspend really does take Shiren back to the inn.
+        for i in (2124, 2126):
+            self.assertIn("choose Suspend", words(i))
 
     def test_live_font_guard(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -511,6 +896,8 @@ class EnglishPilot(unittest.TestCase):
         self.assertIn("{numvar:10}", message(1763))
         self.assertTrue(message(2160).endswith("{line}{fn:7F78}{end}"))
         self.assertIn("{strvar:01}!", message(2170))
+        # The repeat rescue prompt already occupies two of the four lines.
+        self.assertEqual(message(2532).count("{line}"), 1)
         self.assertIn("{strvar:00} meat!", message(2535))
         for n, dish in enumerate(("Peetan Ramen", "Gaze Noodles", "Grilled Todo")):
             choice = message(1918).split("{line}")[n]
@@ -594,13 +981,41 @@ class EnglishPilot(unittest.TestCase):
         for lo, hi in ((0x46CAC, 0x47F21), (0x196546, 0x196DCA)):
             self.assertEqual(image[lo:hi], self.original[lo:hi])
 
+    def test_scoreboard(self):
+        image, _, _, _ = en.build(development=True)
+        board = en.scoreboard
+        self.assertEqual(image[0x34003F:0x340042], bytes.fromhex("00 aa d9"))
+        self.assertEqual(self.image[0x34003F:0x340042], bytes.fromhex("27 ac f4"))
+        self.assertEqual(image[board.ORDINAL:board.ORDINAL+30],
+                         bytes([16, 14]) + bytes(24) + bytes.fromhex("00300030"))
+        self.assertEqual(image[board.SOURCE:board.END], self.original[board.SOURCE:board.END])
+        # Only replace whole commands. Command 09 counts each tile toward
+        # the DMA window and FF supplies every row without a backreference.
+        src, dst = board.SOURCE, board.DEST
+        tiles = set()
+        for start, end, first, count, _, _ in board.RUNS:
+            self.assertLessEqual(src, start)
+            self.assertEqual(image[dst:dst+start-src], self.original[src:start])
+            dst += start-src
+            src = end
+            for tile in range(first, first+count):
+                self.assertNotIn(tile, tiles)
+                tiles.add(tile)
+                self.assertEqual(image[dst:dst+3], bytes([9, 0, 255]))
+                dst += 35
+        self.assertEqual(image[dst:0x19BDEA], self.original[src:board.END])
+        self.assertEqual(len(tiles), 59)
+        self.assertEqual(len(tiles - {t for t in board.PAPER if t > 81}), 50)
+        self.assertEqual(self.original[board.DEST:0x19BDEA], b"\xff"*(0x19BDEA-board.DEST))
+
     def test_staff_roll(self):
         image, _, _, _ = en.build(development=True)
         self.assertEqual(self.image[0x196DCA:0x19D000], self.original[0x196DCA:0x19D000])
         # Preserve the scroll code, original Japanese rows, FD2FSMB edits
         # and the five remaining bytes before the copyright tiles.
         for lo, hi in ((0x42BBC, 0x42E76), (0x44DE2, 0x44E02),
-                       (0x198F1E, 0x19C000), (0x19CFFB, 0x19D000)):
+                       (0x198F1E, 0x19A052), (0x19A06E, 0x19AA00),
+                       (0x19BDEA, 0x19C000), (0x19CFFB, 0x19D000)):
             self.assertEqual(image[lo:hi], self.original[lo:hi])
         self.assertEqual(tx.word(image, 0x198F1C), 0xFFFF)
         for i in range(169):
@@ -763,19 +1178,47 @@ class EnglishPilot(unittest.TestCase):
                 else:
                     self.assertEqual(row, src[143:191] + "0"*9 + src[2:41])
 
+    def test_guest_menu_matches_title_cards(self):
+        image, offsets, _, _ = en.build(development=True)
+        checked = set()
+        for _, menu, routes in GROUPS:
+            if menu == 3245:  # Practice offers floor numbers, all for Trial Dojo.
+                self.assertEqual({record for _, _, record in routes}, {73})
+                continue
+            # The menu is printed across rows and selected down each column.
+            _, rows = en.journal.PAIRS[menu]
+            labels = [label for column in zip(*rows, strict=True) for label in column]
+            for label, (_, area, record) in zip(labels, routes, strict=True):
+                self.assertEqual(image[0x4C8A00+area], record)
+                index = 3358 if record == 98 else en.area_titles.CARDS[record][0]
+                text = tx.decode(image, offsets[index], en.LIMIT, self.alphabet, extended=True).text
+                self.assertEqual(text, label+"{end}", (menu, area, record))
+                checked.add(record)
+        self.assertEqual(len(checked), 24)
+
     def test_additional_area_cards(self):
         image, _, _, _ = en.build(development=True)
-        # Records 0, 29, 35 and 39 carry layout commands only. All others
-        # must resolve to literal English cells in the development bank.
-        layouts = {0, 29, 35, 39}
-        self.assertEqual(set(en.area_titles.CARDS), set(range(29, 53)) - layouts)
+        # Discover the illustrated records in the Japanese ROM, including
+        # those after the long runs of empty layouts.
+        records = {i for i in range(128)
+                   if min(self.original[0x4D5801+10*i:0x4D580A+10*i]) < 0xF0}
+        self.assertEqual(len(records), 61)
+        self.assertEqual(records, set(range(1, 29)) | set(en.area_titles.CARDS) | {98})
+        mapping = image[0x4C8A00:0x4C8B00]
+        self.assertEqual(mapping, self.original[0x4C8A00:0x4C8B00])
+        self.assertTrue(records <= set(mapping))
         slots = {}
-        for i in range(53):
+        for i in range(128):
             pos = 0x4D5800 + 10*i
             record = image[pos:pos+10]
-            if i in layouts:
+            if i not in records:
                 self.assertEqual(record, self.original[pos:pos+10])
-                self.assertGreaterEqual(min(record[1:]), 0xF0)
+                continue
+            table = 0x4D1700 if i < 64 else en.EXTRA_TITLE_POINTERS
+            if i == 98:
+                self.assertEqual(record, self.original[pos:pos+10])
+                self.assertEqual(record[1:5], b"\x7a"*4)
+                self.assertEqual(tx.word(image, table+2*0x7A), tx.word(self.original, 0x4D17F4))
                 continue
             cells = [c for c in record[1:] if c < 0xF0]
             self.assertTrue(cells)
@@ -784,18 +1227,20 @@ class EnglishPilot(unittest.TestCase):
                 self.assertGreaterEqual(record[0], 5)
                 self.assertLessEqual(record[0]+3*len(cells), 32)
             for cell in cells:
-                offset = tx.word(image, 0x4D1700 + 2*cell)
-                self.assertTrue(0x2000 <= offset <= 0xF790-76)
+                offset = tx.word(image, table + 2*cell)
+                self.assertTrue(0x2000 <= offset <= en.EXTRA_TITLE_POINTERS-en.TITLE_BANK-76)
                 self.assertEqual((offset-0x2000) % 76, 0)
                 start = en.TITLE_BANK + offset
                 block = image[start:start+76]
                 self.assertEqual([block[j] for j in (0, 1, 34, 67)], [2, 0, 0, 0x54])
-                slots[cell] = offset
+                slots[table, cell] = offset
         self.assertEqual(len(slots), len(set(slots.values())))
-        self.assertLessEqual(len(slots), 240)
-        # The original graphics loader and number helpers remain in place.
-        self.assertEqual(image[0x5CD0C:0x5CD20], self.original[0x5CD0C:0x5CD20])
-        self.assertEqual(image[0x4C8A00:0x4C8A60], self.original[0x4C8A00:0x4C8A60])
+        # Keep the native cell decoder. Only the pointer lookup changes.
+        self.assertEqual(image[0x5CD0D], 0x20)
+        helper = 0x50000 + tx.word(image, 0x5CD0E)
+        self.assertEqual(image[helper:helper+3], bytes.fromhex("e0 80 02"))
+        self.assertIn(b"\xbf"+en.EXTRA_TITLE_POINTERS.to_bytes(3, "little"), image[helper:helper+20])
+        self.assertEqual(image[0x5CD13:0x5CD20], self.original[0x5CD13:0x5CD20])
 
     def test_puzzle_number(self):
         image, _, _, _ = en.build(development=True)
