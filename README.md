@@ -6,6 +6,17 @@ An English fan translation of **FD2FSMB (Mild Balance) v2.48**, a Japanese ROM h
 
 The first release awaits a full FXPak Pro playthrough. It will include two IPS patches, one for each Japanese ROM revision (v1.0 and Rev 1 NP). Each patch includes both the hack and the translation.
 
+## Screenshots
+
+<p align="center">
+  <img src="screenshots/extra-dungeons.png" alt="The Valley Inn guest offers six extra dungeons, with Cursed Land selected" title="Extra dungeons at Valley Inn">
+  <img src="screenshots/cursed-land.png" alt="The Cursed Land title appears over Shiren on the first floor" title="Cursed Land, 1F">
+  <img src="screenshots/weapon-growth.png" alt="Weapon Info shows Hiken Kaburasutegi +25 at 80% growth with all eight seals filled" title="Weapon growth and seals">
+  <img src="screenshots/bestiary.png" alt="The bestiary lists fourth-rank monsters including Gitan Mamul, Death Lord and Rogue Todo" title="Fourth-rank monsters">
+  <img src="screenshots/resonance.png" alt="Shiren equips the Dragon Killer and his gear begins to resonate beside a dragon" title="Equipment resonance">
+  <img src="screenshots/krons-blessing.png" alt="Shiren chooses between the Wanderer, Trapper, Ally, Monster and Aura blessings" title="Kron’s Blessing">
+</p>
+
 ## Credits and sources
 
 - **Chunsoft** created the original game.
