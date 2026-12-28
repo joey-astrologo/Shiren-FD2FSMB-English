@@ -17,6 +17,22 @@ Both produce the same 6,291,456-byte English ROM. See `README.txt` in the folder
 
 To generate both patches, the builder needs Japanese v1.0 in `roms/` and either a clean NP dump or `build/shirento1.1.ips` (override with `--upgrade PATH`). The game is still built from the verified NP-based hack. The [IPS writer](tools/make_ips.py) compares each clean input directly with the finished English image and checks that applying each patch reproduces every byte. The regression scripts still use the identical `build/fd2fsmb-v2.48-english-dev.sfc`. Running the historical pilot build without `--dev` leaves the latest folder alone. These outputs stay local pending the full FXPak Pro playthrough.
 
+## Step 11 playtest reports
+
+### Cracked bracer label
+
+The December 27 build uses **(Cr)** for a cracked bracer in inventory and Info. The formatter at CPU `$C4:FF45` appends four literal glyphs outside the indexed script. Only their four operands and the header checksum pair differ from the Step 9 image. Save data and the crack and repair rules are unchanged.
+
+The [equipment replay](#equipment-seals) now checks the equipped, fused Bargain Bracer, Drainproof Bracer, an unidentified Aquamarine Bracer and an intact Bargain Bracer. The first draft of this test set the fused flag on a bracer with no seals. The Info routine at CPU `$4E:1080` subtracted the one built-in seal from zero occupied slots. That invalid count produced glyph `$0100`. The corrected test uses the game's item creation routine, verifies the built-in Bargain seal and adds Trapper. Info shows **Seals (1+1)/2**. Keep the glyph guard active.
+
+Both local IPS files reproduced the new image. The 76 unit tests, 16 boot cases, Mesen suspend and resume, menu checks and 28 equipment comparisons passed. The [full Step 9 run](#full-development-regression) applies to the previous image. The full FXPak Pro playthrough remains open.
+
+### Spirit Cave doorway
+
+The December 27 Ares state shows a wall over the eastern exit at (53, 9) on Spirit Cave 13F. The terrain byte at `$7E:A95F + 64*y + x` is `$72` (doorway). At tilemap column 24, row 8, all 16 tile indices in the 4 by 4 block disagree between BG1 and BG2 after masking off palette and priority attributes. One layer contains passage tiles and the other contains a wall.
+
+In Mesen, continuing from a private copy of the battery save restored the same terrain, position, 44/82 HP and 3,761 G in Japanese v2.48 and English. Both layers agreed at the doorway in both builds, including after crossing it in each direction. Copying the mismatched BG2 entries from the Ares state into the corresponding positions reproduced the visual defect in both builds. Walking eight steps west and returning scrolled the bad tiles away. This experiment confirms what was drawn. The original trigger is still unknown. Leave the renderer unchanged pending a replay starting before the first bad frame.
+
 ## Step 10 progress
 
 **Step 10 is complete.** The [English FD2FSMB v2.48 wiki](https://joey-astrologo.github.io/Shiren-FD2FSMB-English/) is live on GitHub Pages. All six checkpoints passed. The full FXPak Pro playthrough follows in Step 11.
@@ -230,6 +246,9 @@ The ROMs must stay out of any repository, and `.gitignore` excludes them. It als
 | Step 9 development build after final English review | `84b8a41d36a06416af6d808532c66ef800145b2b` | 6,291,456 |
 | English IPS from Japanese v1.0 for the final Step 9 build | `41c8423bb5113e429a6d68ba77e99950b1a687c7` | 1,300,385 |
 | English IPS from Japan Rev 1 (NP) for the final Step 9 build | `91fb38567acc411541169b54908b8b9724c47897` | 1,002,860 |
+| Step 11 cracked bracer label | `b4cd0fa7f4feada33d6c04d4f35487bc761be2ea` | 6,291,456 |
+| English IPS from Japanese v1.0 with the bracer fix | `5dcbcf2a1ca4a492d9fd4b2c62952bff5a8eb2fe` | 1,300,385 |
+| English IPS from Japan Rev 1 (NP) with the bracer fix | `ce7816dd2acbcddca9663f349995fed5d7329479` | 1,002,860 |
 | Invalid original + author’s Japanese IPS, reject | `79bb0c3dfcbf86795fc4df85ace0ca10ba348cd7` | 6,291,456 |
 | English reference ROM | `44bcf5f7a3373a472b33979fef975e84700b9e10` | 4,194,304 |
 
@@ -1528,7 +1547,7 @@ FD2FSMB v2.48 supports **up to eight seal slots** per item. The older English ga
 
 The 125 named entries share 110 text IDs in `text/seals.json`. Seal value zero uses empty ID 2946. Weapon slot value 49 points to the line break at ID 2971. Both stay unchanged. Keep each complete label and effect on one line within 210 pixels. The game also inserts that entire line into messages about gaining or losing a seal. Give it a line of its own.
 
-`tools/test_seals.py` uses private Mesen saves. It supplies equipment at item creation and sets the eight slots for each test. The bracer fixture marks its type identified in the temporary save. Tests compare the actual item and seal lookups and 26 reviewed screen regions. The 17 full Info windows cover all named entries. Three further controller sequences equip a **Hiken Kaburasutegi+25**, remove Return from a Divine Shield and remove Hex from a Divine Sword with an **Unseal Scroll**. Removing the last seal must leave the first seven in order, with an empty last slot and the updated count in Info. These fixtures cover display and removal. The [fusion replay](#identification-and-fusion) checks transfers with seals generated by the game. The [curses and rust tests](#curses-and-rust) cover selected combat effects. Other seals and console behavior still need separate checks.
+`tools/test_seals.py` uses private Mesen saves. It supplies equipment at item creation and sets the eight slots for each test. The bracer fixture marks its type identified in the temporary save. Tests compare the actual item and seal lookups and 28 reviewed screen regions, including the [cracked bracer](#cracked-bracer-label) inventory and Info windows. The 17 full Info windows cover all named entries. Three further controller sequences equip a **Hiken Kaburasutegi+25**, remove Return from a Divine Shield and remove Hex from a Divine Sword with an **Unseal Scroll**. Removing the last seal must leave the first seven in order, with an empty last slot and the updated count in Info. These fixtures cover display and removal. The [fusion replay](#identification-and-fusion) checks transfers with seals generated by the game. The [curses and rust tests](#curses-and-rust) cover selected combat effects. Other seals and console behavior still need separate checks.
 
 ### Hiding Pot through Todo Pot
 

@@ -141,6 +141,13 @@ class EnglishPilot(unittest.TestCase):
         # The item guide is the narrower of the two lists. Item descriptions
         # have three lines below the title. Blank slots must remain blank.
         widths = {c: image[en.SIZES+2*i] if i else 3 for i, c in en.LATIN.items()}
+        # The suffix bypasses the text table. Check the actual LDA operands
+        # and budget for both identified names and randomized appearances.
+        suffix = "".join(en.LATIN[tx.word(image, 0x4FF46+8*i)] for i in range(4))
+        self.assertEqual(suffix, "(Cr)")
+        for i in (*range(911, 938), *range(1103, 1130)):
+            label = text(i).removesuffix("{end}") + suffix
+            self.assertLessEqual(sum(widths[c] for c in label), 151, label)
         for i in (*range(764, 994), *range(995, 1148), *range(2673, 2683)):
             name = text(i).removesuffix("{end}")
             self.assertTrue(name.strip(), i)

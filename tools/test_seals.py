@@ -73,6 +73,7 @@ def main():
     save = play(out, "new", "new", BLANK)
     route = out / "route"
     route.mkdir()
+    play(route, "cracked", "cracked", save)
     seen = set()
     for label, (item, _, count) in GEAR.items():
         seen.update(replay(route, save, image, label, batches(item, count)))

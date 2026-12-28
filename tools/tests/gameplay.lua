@@ -106,9 +106,10 @@ local function capture(info)
         -- Dark heading and outlines, gold lettering and the blue numeral.
         local ink = math.max(r,g,b) < 72
         mask[#mask+1] = ink and "1" or r > b+30 and "2" or b > g+60 and "3" or "0"
-      elseif (phase == "seals" or trade or scenario) and g >= 175 and b < 100 and r < 175 then
+      elseif (phase == "seals" or phase == "cracked" or trade or scenario)
+             and g >= 175 and b < 100 and r < 175 then
         mask[#mask + 1] = "3" -- green equipment and seal names
-      elseif (trade or scenario or name == "bestiary" or name == "guide" or phase == "book"
+      elseif (phase == "cracked" or trade or scenario or name == "bestiary" or name == "guide" or phase == "book"
               or phase == "records" or phase == "markers")
              and math.min(r,g) >= 175 and b < 100 then
         mask[#mask + 1] = "2" -- yellow names
@@ -1378,6 +1379,47 @@ elseif phase == "book" or phase == "sound" then
     shot(t+80,"special",174,186,60,21)
     last=t+110
   end
+elseif phase == "cracked" then
+  -- Reproduce the equipped, fused Bargain Bracer from the playtest.
+  -- Include the widest identified and unidentified names and an intact control.
+  hook(0xC30295, function()
+    if ram(0) == 0xAF then emu.write(0,148,emu.memType.snesWorkRam) end
+  end)
+  emu.addEventCallback(function()
+    if frame ~= 1600 then return end
+    local function put(a,v) emu.write(a,v,emu.memType.snesWorkRam) end
+    if ram(0x894F) ~= 119 or ram(0x8950) ~= 255 or
+       ram(0x8B8C) ~= 255 or ram(0x8B8D) ~= 255 or ram(0x8B8E) ~= 255 then
+      return fail("unexpected bag")
+    end
+    if ram(0x8B8C+119) ~= 148 or ram(0x8F0C+119) ~= 2 then
+      return fail("Bargain Bracer missing its built-in seal")
+    end
+    local function bracer(row,slot,item,cracks,known)
+      put(0x894F+row,slot)
+      put(0x8B8C+slot,item)
+      if row ~= 0 then put(0x8F0C+slot,item-146) end
+      put(0x8C0C+slot,row == 0 and 0x22 or 1)
+      put(0x8C8C+slot,cracks)
+      put(0x8D8C+slot,known)
+      emu.write(0xB16800+item,known,emu.memType.snesMemory)
+    end
+    bracer(0,119,148,1,1) -- Bargain
+    put(0x8F8C+119,3)
+    bracer(1,0,172,1,1)   -- Drainproof
+    bracer(2,1,160,1,0)
+    emu.write(0xB16900+160,124,emu.memType.snesMemory) -- Aquamarine
+    bracer(3,2,148,0,1)   -- intact Bargain
+    put(0x8972,119)
+  end,emu.eventType.endFrame)
+  for _,t in ipairs({1000,1170,1340,1770}) do press(t,"a") end
+  press(1640,"x")
+  shot(1830,"inventory",24,46,166,64)
+  press(1860,"a")
+  press(1920,"up")
+  press(1980,"a")
+  shot(2100,"info",15,46,225,32)
+  last = 2130
 elseif phase == "seals" then
   local item = assert(tonumber(os.getenv("FD2_GEAR")))
   local unseal = os.getenv("FD2_UNSEAL") == "1"

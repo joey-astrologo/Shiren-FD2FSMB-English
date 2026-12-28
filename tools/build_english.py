@@ -109,6 +109,16 @@ def install_clear_badge(image):
           struct.pack("<13H", *pixels))
 
 
+def install_cracked_bracer(image):
+    """Replace the four literal glyphs appended by the bracer name formatter."""
+    codes = {char: i for i, char in LATIN.items()}
+    # $C4:FF45 emits (ヒビ) with four LDA #glyph / ASL $01 / JSR $BE02
+    # sequences outside the text table. Keep the instructions in place.
+    for i, (old, char) in enumerate(zip((0x10, 0x91, 0x92, 0x11), "(Cr)", strict=True)):
+        emit = bytes.fromhex("00 06 01 20 02 be")
+        patch(image, 0x4FF45+8*i, bytes((0xA9, old)) + emit, bytes((0xA9, codes[char])) + emit)
+
+
 def label_bitmap(reference, label, strips=4):
     """Typeset a fixed command in 8x13 strips using the reference glyphs."""
     pixels = [0] * 13
@@ -461,6 +471,7 @@ def build(*, development=False):
         storefronts.install(image)
         scoreboard.install(image, reference, title_strips, patch)
         items.install_spells(image, patch)
+        install_cracked_bracer(image)
         # The development stat columns allow for Vanish's wide zero fields.
         # Keep the pilot's original stats and arrow counter reproducible.
         for key in ("366", "367", "368", "1185"):
